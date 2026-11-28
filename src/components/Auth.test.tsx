@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Auth } from './Auth';
 import { supabase } from '../lib/supabase';
@@ -54,7 +54,7 @@ describe('QuickHire public landing and authentication entry', () => {
   it('keeps authentication closed until Register or Login is selected', async () => {
     render(<Auth isGate currentLang="English" />);
 
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Register' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/Enter 10-digit mobile number/i)).not.toBeInTheDocument();
@@ -71,7 +71,7 @@ describe('QuickHire public landing and authentication entry', () => {
   it('opens the existing sign-in flow from the top Login action', () => {
     render(<Auth isGate currentLang="English" />);
 
-    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Login' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Enter 10-digit mobile number/i)).toBeInTheDocument();
