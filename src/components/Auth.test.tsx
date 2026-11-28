@@ -59,7 +59,7 @@ describe('QuickHire public landing and authentication entry', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/Enter 10-digit mobile number/i)).not.toBeInTheDocument();
 
-    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Register' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Enter 10-digit mobile number/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Register' })).toBeInTheDocument();
