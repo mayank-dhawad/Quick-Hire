@@ -1174,6 +1174,7 @@ export function Auth({
               <a href="#public-about" className="hover:text-[#138808]">{t('publicNavAbout')}</a>
               <a href="#public-how" className="hover:text-[#138808]">{t('publicNavHow')}</a>
               <a href="#public-features" className="hover:text-[#138808]">{t('publicNavFeatures')}</a>
+              <a href="#public-faq" className="hover:text-[#138808]">{t('publicNavFaq')}</a>
               <a href="#public-safety" className="hover:text-[#138808]">{t('publicNavSafety')}</a>
               <a href="#public-contact" className="hover:text-[#138808]">{t('publicNavContact')}</a>
             </nav>
@@ -1207,7 +1208,7 @@ export function Auth({
           </div>
           <div className="sm:hidden border-t border-slate-100 px-4 py-2 flex items-center justify-between gap-3">
             <nav aria-label="Mobile public navigation" className="flex items-center gap-4 overflow-x-auto whitespace-nowrap text-xs font-semibold text-slate-600">
-              <a href="#public-about">{t('publicNavAbout')}</a><a href="#public-how">{t('publicNavHow')}</a><a href="#public-features">{t('publicNavFeatures')}</a><a href="#public-safety">{t('publicNavSafety')}</a>
+              <a href="#public-about">{t('publicNavAbout')}</a><a href="#public-how">{t('publicNavHow')}</a><a href="#public-features">{t('publicNavFeatures')}</a><a href="#public-faq">{t('publicNavFaq')}</a><a href="#public-safety">{t('publicNavSafety')}</a>
             </nav>
             <button type="button" onClick={() => setLangMenuOpen(!langMenuOpen)} className="shrink-0 text-xs font-semibold text-[#102a43]"><Globe2 className="inline h-3.5 w-3.5 mr-1" />{normalizeLanguage(currentLang)}</button>
           </div>
@@ -1331,6 +1332,32 @@ export function Auth({
             </div>
           </section>
 
+
+
+          <section id="public-faq" className="bg-[#f5f8fa] py-14 sm:py-16">
+            <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+              <div className="mx-auto max-w-2xl text-center">
+                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">QuickHire</p>
+                <h2 className="mt-2 font-heading text-2xl font-black text-[#102a43] sm:text-3xl">{t('publicFaqTitle')}</h2>
+              </div>
+              <div className="mt-8 space-y-3">
+                {[
+                  { question: t('publicFaqWho'), answer: t('publicFaqWhoAnswer') },
+                  { question: t('publicFaqWorker'), answer: t('publicFaqWorkerAnswer') },
+                  { question: t('publicFaqEmployer'), answer: t('publicFaqEmployerAnswer') },
+                  { question: t('publicFaqTrust'), answer: t('publicFaqTrustAnswer') },
+                ].map(({ question, answer }) => (
+                  <details key={question} className="qh-surface group rounded-xl bg-white px-5 py-4 sm:px-6">
+                    <summary className="cursor-pointer list-none pr-6 font-bold text-[#102a43] marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#138808]">
+                      {question}
+                    </summary>
+                    <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">{answer}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </section>
+
           <section id="public-safety" className="border-y border-[#d9e2ec] bg-white py-14 sm:py-16">
             <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
               <div className="rounded-2xl border border-[#d9e2ec] bg-[#f5f8fa] p-6 sm:p-8"><div className="flex items-center gap-3"><ShieldCheck className="h-7 w-7 text-[#138808]" /><h2 className="font-heading text-2xl font-black text-[#102a43]">{t('publicSafetyTitle')}</h2></div><p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{t('publicFraudBody')}</p><p className="mt-3 text-sm font-semibold leading-7 text-slate-700">{t('publicWomenSafetyBody')}</p><p className="mt-4 text-xs leading-relaxed text-slate-500">{t('publicEmergencyNote')}</p><a href="https://www.india.gov.in/directory/helpline" target="_blank" rel="noreferrer" className="qh-interactive mt-5 inline-flex text-sm font-bold text-[#137348] underline underline-offset-4">{t('publicHelplineDirectory')}</a></div>
@@ -1342,7 +1369,7 @@ export function Auth({
         <footer id="public-contact" className="bg-[#102a43] text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
             <div><div className="flex items-center gap-3"><img src="/quickhire-logo.svg" alt="" className="h-10 w-10 rounded-lg object-cover" /><span className="font-heading text-xl font-black">Quick<span className="text-[#f28c28]">Hire</span></span></div><p className="mt-1 text-xs text-slate-300">{t('appTagline')}</p></div>
-            <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-200"><a href="#public-about">{t('publicNavAbout')}</a><a href="#public-features">{t('publicNavFeatures')}</a><a href="#public-safety">{t('publicNavSafety')}</a><a href="#public-contact">{t('publicNavContact')}</a></nav>
+            <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-200"><a href="#public-about">{t('publicNavAbout')}</a><a href="#public-features">{t('publicNavFeatures')}</a><a href="#public-faq">{t('publicNavFaq')}</a><a href="#public-safety">{t('publicNavSafety')}</a><a href="#public-contact">{t('publicNavContact')}</a></nav>
             <p className="max-w-sm text-[11px] leading-relaxed text-slate-300">{t('publicDisclaimer')}</p>
           </div>
           <div className="border-t border-white/15 py-3 text-center text-[11px] text-slate-400">© {new Date().getFullYear()} QuickHire · {t('allRightsReserved')}</div>
