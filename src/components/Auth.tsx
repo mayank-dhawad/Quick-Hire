@@ -1290,7 +1290,7 @@ export function Auth({
             </div>
           </section>
 
-          <motion.section id="public-about" className="py-14 sm:py-20" initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.18 }} transition={{ duration: prefersReducedMotion ? 0 : 0.45 }}>
+          <motion.section id="public-about" className="py-14 sm:py-20" initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.45 }}>
             <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:px-8">
               <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">QuickHire</p><h2 className="mt-3 font-heading text-3xl font-black tracking-tight text-[#102a43] sm:text-4xl">{t('publicAboutTitle')}</h2><p className="mt-5 text-base leading-8 text-slate-600">{t('publicAboutBody')}</p></div>
               <div className="qh-surface rounded-2xl bg-white p-6 sm:p-8"><div className="flex items-center gap-3 text-[#102a43]"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fff3e5]"><Info className="h-5 w-5 text-[#f28c28]" /></div><h3 className="font-heading text-xl font-extrabold">{t('publicProblemTitle')}</h3></div><p className="mt-4 text-sm leading-7 text-slate-600 sm:text-base">{t('publicProblemBody')}</p></div>
@@ -1307,7 +1307,7 @@ export function Auth({
             </div>
           </section>
 
-          <motion.section id="public-features" className="py-14 sm:py-20" initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: prefersReducedMotion ? 0 : 0.45 }}>
+          <motion.section id="public-features" className="py-14 sm:py-20" initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.45 }}>
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">{t('publicNavFeatures')}</p><h2 className="mt-3 font-heading text-3xl font-black tracking-tight text-[#102a43] sm:text-4xl">{t('publicFeaturesTitle')}</h2></div><p className="max-w-xl text-sm leading-7 text-slate-500">{t('publicFeaturesBody')}</p></div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -1318,7 +1318,7 @@ export function Auth({
                   { icon: CalendarDays, label: t('publicFeatureAttendance') },
                   { icon: Wallet, label: t('publicFeatureWages') },
                   { icon: Tractor, label: t('publicFeatureEquipment') },
-                ].map(({ icon: Icon, label }, index) => <motion.div key={label} initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : index * 0.045 }} whileHover={prefersReducedMotion ? undefined : { y: -3 }} className="qh-surface flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-2xl bg-white p-4 text-center"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef8f4] text-[#137348]"><Icon className="h-5 w-5" /></div><span className="text-xs font-bold leading-snug text-slate-700 sm:text-sm">{label}</span></motion.div>)}
+                ].map(({ icon: Icon, label }, index) => <motion.div key={label} initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : index * 0.045 }} whileHover={prefersReducedMotion ? undefined : { y: -3 }} className="qh-surface flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-2xl bg-white p-4 text-center"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef8f4] text-[#137348]"><Icon className="h-5 w-5" /></div><span className="text-xs font-bold leading-snug text-slate-700 sm:text-sm">{label}</span></motion.div>)}
               </div>
               <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#d9e2ec] bg-[#f5f8fa] px-4 py-4 sm:px-5"><Smartphone className="h-6 w-6 shrink-0 text-[#138808]" /><p className="text-sm leading-relaxed text-slate-600">{t('publicMobileAndLanguage')}</p></div>
             </div>
