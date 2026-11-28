@@ -1202,8 +1202,8 @@ export function Auth({
                   )}
                 </AnimatePresence>
               </div>
-              <button type="button" aria-label={`${t('authRegisterTab')} — QuickHire`} onClick={() => openPublicAuth(true)} className="rounded-lg border border-[#102a43] bg-white px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-[#102a43] hover:bg-slate-50">{t('authRegisterTab')}</button>
-              <button type="button" aria-label={`${t('authLoginTab')} — QuickHire`} onClick={() => openPublicAuth(false)} className="rounded-lg bg-[#102a43] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#183b56]">{t('authLoginTab')}</button>
+              <button type="button" aria-label={t('authRegisterTab')} onClick={() => openPublicAuth(true)} className="rounded-lg border border-[#102a43] bg-white px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-[#102a43] hover:bg-slate-50">{t('authRegisterTab')}</button>
+              <button type="button" aria-label={t('authLoginTab')} onClick={() => openPublicAuth(false)} className="rounded-lg bg-[#102a43] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#183b56]">{t('authLoginTab')}</button>
             </div>
           </div>
           <div className="sm:hidden border-t border-slate-100 px-4 py-2 flex items-center justify-between gap-3">
