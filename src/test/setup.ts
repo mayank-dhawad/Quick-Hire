@@ -47,3 +47,26 @@ Object.defineProperty(window, 'SpeechSynthesisUtterance', {
   writable: true,
   value: MockSpeechSynthesisUtterance,
 });
+
+// Browser API stub used by Framer Motion in JSDOM. Real browsers provide
+// IntersectionObserver natively; tests only need a stable observer contract.
+if (typeof globalThis.IntersectionObserver === 'undefined') {
+  globalThis.IntersectionObserver = class MockIntersectionObserver implements IntersectionObserver {
+    readonly root: Element | Document | null = null;
+    readonly rootMargin = '0px';
+    readonly thresholds: ReadonlyArray<number> = [0];
+
+    constructor(callback: IntersectionObserverCallback) {
+      void callback;
+    }
+
+    observe(target: Element): void {
+      void target;
+    }
+    unobserve(target: Element): void {
+      void target;
+    }
+    disconnect(): void {}
+    takeRecords(): IntersectionObserverEntry[] { return []; }
+  };
+}
