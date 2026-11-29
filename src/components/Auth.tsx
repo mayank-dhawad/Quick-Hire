@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { User } from '@supabase/supabase-js';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ShieldAlert,
   Sparkles,
@@ -108,6 +108,7 @@ export function Auth({
   const passwordPrompt = getVoiceGuidance('passwordInput', currentLang);
 
   const t = (key: string): string => getTranslation(currentLang, key);
+  const prefersReducedMotion = useReducedMotion();
 
   const handleClose = () => {
     if (onClose) onClose();
@@ -1168,22 +1169,23 @@ export function Auth({
       <div className="min-h-screen bg-[#fbfcf8] text-[#182b3a] font-sans overflow-x-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-[#f28c28] via-white to-[#138808]" />
         <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#d9e2ec]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
-            <nav aria-label="Public navigation" className="hidden lg:flex col-start-1 items-center gap-4 xl:gap-6 text-sm font-semibold text-slate-600">
-              <a href="#public-about" className="hover:text-[#138808]">{t('publicNavAbout')}</a>
-              <a href="#public-how" className="hover:text-[#138808]">{t('publicNavHow')}</a>
-              <a href="#public-features" className="hover:text-[#138808]">{t('publicNavFeatures')}</a>
-              <a href="#public-safety" className="hover:text-[#138808]">{t('publicNavSafety')}</a>
-              <a href="#public-contact" className="hover:text-[#138808]">{t('publicNavContact')}</a>
-            </nav>
-            <a href="#public-home" className="col-start-2 justify-self-center flex items-center gap-2 sm:gap-3 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#138808] focus-visible:ring-offset-4" aria-label="QuickHire home — return to top">
-              <img src="/quickhire-logo.svg" alt="" className="h-12 w-12 rounded-xl object-cover ring-1 ring-[#d9e2ec]" />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] flex items-center justify-between gap-3 sm:gap-5">
+            <a href="#public-home" className="flex items-center gap-2 sm:gap-3 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#138808] focus-visible:ring-offset-4" aria-label="QuickHire home — return to top">
+              <img src="/quickhire-logo.svg" alt="" className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover ring-1 ring-[#d9e2ec]" />
               <div>
-                <div className="font-heading text-[23px] leading-none font-black tracking-tight text-[#102a43]">Quick<span className="text-[#f28c28]">Hire</span></div>
+                <div className="font-heading text-[22px] sm:text-[23px] leading-none font-black tracking-tight text-[#102a43]">Quick<span className="text-[#f28c28]">Hire</span></div>
                 <p className="mt-1 text-[10px] sm:text-[11px] font-semibold tracking-wide text-slate-500">{t('appTagline')}</p>
               </div>
             </a>
-            <div className="col-start-3 justify-self-end flex items-center gap-2 sm:gap-3 shrink-0">
+            <nav aria-label="Public navigation" className="hidden lg:flex flex-1 items-center justify-center gap-4 xl:gap-6 text-sm font-semibold text-slate-600">
+              <a href="#public-about" className="hover:text-[#138808]">{t('publicNavAbout')}</a>
+              <a href="#public-how" className="hover:text-[#138808]">{t('publicNavHow')}</a>
+              <a href="#public-features" className="hover:text-[#138808]">{t('publicNavFeatures')}</a>
+              <a href="#public-faq" className="hover:text-[#138808]">{t('publicNavFaq')}</a>
+              <a href="#public-safety" className="hover:text-[#138808]">{t('publicNavSafety')}</a>
+              <a href="#public-contact" className="hover:text-[#138808]">{t('publicNavContact')}</a>
+            </nav>
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <div className="relative hidden sm:block">
                 <button type="button" aria-expanded={langMenuOpen} onClick={() => setLangMenuOpen(!langMenuOpen)} className="inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50">
                   <Globe2 className="h-4 w-4 text-[#102a43]" />
@@ -1200,13 +1202,13 @@ export function Auth({
                   )}
                 </AnimatePresence>
               </div>
-              <button type="button" onClick={() => openPublicAuth(true)} className="rounded-lg border border-[#102a43] bg-white px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-[#102a43] hover:bg-slate-50">{t('authRegisterTab')}</button>
-              <button type="button" onClick={() => openPublicAuth(false)} className="rounded-lg bg-[#102a43] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#183b56]">{t('authLoginTab')}</button>
+              <button type="button" aria-label={t('authRegisterTab')} onClick={() => openPublicAuth(true)} className="rounded-lg border border-[#102a43] bg-white px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-[#102a43] hover:bg-slate-50">{t('authRegisterTab')}</button>
+              <button type="button" aria-label={t('authLoginTab')} onClick={() => openPublicAuth(false)} className="rounded-lg bg-[#102a43] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#183b56]">{t('authLoginTab')}</button>
             </div>
           </div>
           <div className="sm:hidden border-t border-slate-100 px-4 py-2 flex items-center justify-between gap-3">
             <nav aria-label="Mobile public navigation" className="flex items-center gap-4 overflow-x-auto whitespace-nowrap text-xs font-semibold text-slate-600">
-              <a href="#public-about">{t('publicNavAbout')}</a><a href="#public-how">{t('publicNavHow')}</a><a href="#public-features">{t('publicNavFeatures')}</a><a href="#public-safety">{t('publicNavSafety')}</a>
+              <a href="#public-about">{t('publicNavAbout')}</a><a href="#public-how">{t('publicNavHow')}</a><a href="#public-features">{t('publicNavFeatures')}</a><a href="#public-faq">{t('publicNavFaq')}</a><a href="#public-safety">{t('publicNavSafety')}</a>
             </nav>
             <button type="button" onClick={() => setLangMenuOpen(!langMenuOpen)} className="shrink-0 text-xs font-semibold text-[#102a43]"><Globe2 className="inline h-3.5 w-3.5 mr-1" />{normalizeLanguage(currentLang)}</button>
           </div>
@@ -1218,54 +1220,98 @@ export function Auth({
         </header>
 
         <main id="public-home">
-          <section className="border-b border-[#d9e2ec] bg-white">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] items-center gap-10">
-              <div className="max-w-3xl">
-                <div className="inline-flex items-center gap-2 border-l-2 border-[#f28c28] pl-3 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#138808]">{t('publicPlatformName')}</div>
-                <h1 className="mt-5 font-heading text-4xl sm:text-5xl lg:text-[58px] leading-[1.08] font-black tracking-tight text-[#102a43]">{t('publicHeroTitle')}</h1>
-                <p className="mt-5 max-w-2xl text-base sm:text-lg leading-relaxed text-slate-600">{t('publicHeroBody')}</p>
+          <section className="relative isolate overflow-hidden border-b border-[#d9e2ec] bg-gradient-to-br from-white via-[#f8fbf8] to-[#fff7ed]">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#138808]/[0.07] blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/4 h-80 w-80 rounded-full bg-[#f28c28]/[0.09] blur-3xl" />
+            <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.08fr_0.92fr] lg:px-8 lg:py-24">
+              <motion.div
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="max-w-3xl"
+              >
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#138808]/20 bg-white/80 px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#137348] shadow-sm sm:text-xs">
+                  <span className="h-2 w-2 rounded-full bg-[#138808]" />
+                  {t('publicPlatformName')}
+                </div>
+                <h1 className="mt-6 max-w-3xl font-heading text-[2.55rem] font-black leading-[1.06] tracking-tight text-[#102a43] sm:text-5xl lg:text-[3.65rem]">
+                  {t('publicHeroTitle')}
+                </h1>
+                <p className="mt-6 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg">{t('publicHeroBody')}</p>
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <a href="#public-about" className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-brand-700 transition-colors duration-200">{t('publicExplore')} <ArrowRight className="h-4 w-4" /></a>
-                  <a href="#public-how" className="inline-flex items-center gap-2 rounded-lg border border-[#102a43] px-5 py-3 text-sm font-bold text-[#102a43] hover:bg-slate-50 transition-colors duration-200">{t('publicNavHow')}</a>
+                  <button type="button" aria-label={`${t('authRegisterTab')} — QuickHire`} onClick={() => openPublicAuth(true)} className="qh-interactive inline-flex items-center gap-2 rounded-xl bg-[#102a43] px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-[#102a43]/15 hover:bg-[#183b56]">
+                    {t('authRegisterTab')} <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button type="button" aria-label={`${t('authLoginTab')} — QuickHire`} onClick={() => openPublicAuth(false)} className="qh-interactive inline-flex items-center gap-2 rounded-xl border border-[#102a43]/20 bg-white px-5 py-3.5 text-sm font-extrabold text-[#102a43] hover:border-[#138808]/40 hover:bg-[#f5faf6]">
+                    {t('authLoginTab')}
+                  </button>
                 </div>
-              </div>
-              <div className="w-full max-w-xl lg:justify-self-end">
-                <div className="rounded-2xl border border-[#d9e2ec] bg-[#f5f8fa] p-5 sm:p-7">
-                  <div className="flex items-center gap-3 border-b border-[#d9e2ec] pb-5">
-                    <div className="h-11 w-11 rounded-xl bg-white border border-[#d9e2ec] flex items-center justify-center text-[#102a43]"><Users className="h-6 w-6" /></div>
-                    <div><p className="text-xs font-bold uppercase tracking-wider text-[#138808]">{t('publicWorkerTitle')}</p><p className="mt-0.5 font-heading text-lg font-extrabold text-[#102a43]">{t('publicWorkerShort')}</p></div>
-                  </div>
-                  <div className="flex items-center gap-3 border-b border-[#d9e2ec] py-5">
-                    <div className="h-11 w-11 rounded-xl bg-white border border-[#d9e2ec] flex items-center justify-center text-[#102a43]"><Building2 className="h-6 w-6" /></div>
-                    <div><p className="text-xs font-bold uppercase tracking-wider text-[#f28c28]">{t('publicEmployerTitle')}</p><p className="mt-0.5 font-heading text-lg font-extrabold text-[#102a43]">{t('publicEmployerShort')}</p></div>
-                  </div>
-                  <div className="pt-5 flex items-start gap-3"><ShieldCheck className="h-5 w-5 shrink-0 text-[#138808]" /><p className="text-sm leading-relaxed text-slate-600">{t('publicTrustSummary')}</p></div>
+                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-500">
+                  <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#138808]" />{t('publicTrustSummary')}</span>
                 </div>
-                <div className="mt-3 flex items-center justify-end gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400"><span className="h-1 w-7 rounded-full bg-[#f28c28]" /><span className="h-1 w-7 rounded-full bg-white border border-slate-200" /><span className="h-1 w-7 rounded-full bg-[#138808]" /></div>
+              </motion.div>
+
+              <motion.div
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 26, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.65, delay: prefersReducedMotion ? 0 : 0.12, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full lg:justify-self-end"
+              >
+                <div className="relative rounded-[1.75rem] border border-white bg-white/90 p-3 shadow-[0_24px_70px_rgba(16,42,67,0.12)] backdrop-blur">
+                  <div className="rounded-[1.25rem] bg-[#102a43] p-5 text-white sm:p-7">
+                    <div className="flex items-center justify-between gap-3 border-b border-white/15 pb-5">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f5b36d]">QuickHire</p>
+                        <h2 className="mt-1 font-heading text-xl font-extrabold sm:text-2xl">{t('publicTrustSummary')}</h2>
+                      </div>
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#f5b36d]"><Users className="h-6 w-6" /></div>
+                    </div>
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-4">
+                        <Users className="h-6 w-6 text-[#8ed2a6]" />
+                        <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[#8ed2a6]">{t('publicWorkerTitle')}</p>
+                        <p className="mt-1 text-sm font-semibold leading-snug text-white">{t('publicWorkerShort')}</p>
+                      </div>
+                      <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-4">
+                        <Building2 className="h-6 w-6 text-[#ffc27e]" />
+                        <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[#ffc27e]">{t('publicEmployerTitle')}</p>
+                        <p className="mt-1 text-sm font-semibold leading-snug text-white">{t('publicEmployerShort')}</p>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex items-start gap-3 rounded-xl bg-white/[0.08] p-4">
+                      <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#8ed2a6]" />
+                      <p className="text-xs leading-relaxed text-slate-200 sm:text-sm">{t('publicMobileAndLanguage')}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-3 py-4 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 sm:px-5">
+                    <span>{t('publicWorkerTitle')}</span><span className="h-px flex-1 bg-[#d9e2ec]" /><span>{t('publicEmployerTitle')}</span>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </section>
+
+          <motion.section id="public-about" className="py-14 sm:py-20" initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.45 }}>
+            <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:px-8">
+              <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">QuickHire</p><h2 className="mt-3 font-heading text-3xl font-black tracking-tight text-[#102a43] sm:text-4xl">{t('publicAboutTitle')}</h2><p className="mt-5 text-base leading-8 text-slate-600">{t('publicAboutBody')}</p></div>
+              <div className="qh-surface rounded-2xl bg-white p-6 sm:p-8"><div className="flex items-center gap-3 text-[#102a43]"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fff3e5]"><Info className="h-5 w-5 text-[#f28c28]" /></div><h3 className="font-heading text-xl font-extrabold">{t('publicProblemTitle')}</h3></div><p className="mt-4 text-sm leading-7 text-slate-600 sm:text-base">{t('publicProblemBody')}</p></div>
+            </div>
+          </motion.section>
+
+          <section id="public-how" className="border-y border-[#d9e2ec] bg-white py-14 sm:py-20">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div className="mb-8 max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">{t('publicNavHow')}</p><h2 className="mt-3 font-heading text-3xl font-black tracking-tight text-[#102a43] sm:text-4xl">{t('publicHowTitle')}</h2></div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <motion.article whileHover={prefersReducedMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="qh-surface rounded-2xl bg-[#f7faf7] p-6 sm:p-8"><div className="flex items-center gap-3 text-[#102a43]"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#138808] shadow-sm"><Users className="h-6 w-6" /></div><h3 className="font-heading text-xl font-extrabold">{t('publicWorkerTitle')}</h3></div><p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base">{t('publicWorkerBody')}</p><button type="button" aria-label={`${t('authRegisterTab')} — ${t('publicWorkerTitle')}`} onClick={() => openPublicAuth(true)} className="qh-interactive mt-6 inline-flex items-center gap-2 text-sm font-extrabold text-[#137348]">{t('authRegisterTab')} <ArrowRight className="h-4 w-4" /></button></motion.article>
+                <motion.article whileHover={prefersReducedMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="qh-surface rounded-2xl bg-[#fffaf4] p-6 sm:p-8"><div className="flex items-center gap-3 text-[#102a43]"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#f28c28] shadow-sm"><Briefcase className="h-6 w-6" /></div><h3 className="font-heading text-xl font-extrabold">{t('publicEmployerTitle')}</h3></div><p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base">{t('publicEmployerBody')}</p><button type="button" aria-label={`${t('authRegisterTab')} — ${t('publicEmployerTitle')}`} onClick={() => openPublicAuth(true)} className="qh-interactive mt-6 inline-flex items-center gap-2 text-sm font-extrabold text-[#9a5714]">{t('authRegisterTab')} <ArrowRight className="h-4 w-4" /></button></motion.article>
               </div>
             </div>
           </section>
 
-          <section id="public-about" className="py-12 sm:py-16">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-8 lg:gap-14 items-start">
-              <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#138808]">QuickHire</p><h2 className="mt-2 font-heading text-3xl font-black text-[#102a43]">{t('publicAboutTitle')}</h2><p className="mt-4 text-base leading-relaxed text-slate-600">{t('publicAboutBody')}</p></div>
-              <div className="rounded-2xl border border-[#d9e2ec] bg-white p-6 sm:p-8"><div className="flex items-center gap-2 text-[#102a43]"><Info className="h-5 w-5 text-[#f28c28]" /><h3 className="font-heading text-xl font-extrabold">{t('publicProblemTitle')}</h3></div><p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-600">{t('publicProblemBody')}</p></div>
-            </div>
-          </section>
-
-          <section id="public-how" className="border-y border-[#d9e2ec] bg-white py-12 sm:py-16">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div className="max-w-2xl mb-7"><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#138808]">{t('publicNavHow')}</p><h2 className="mt-2 font-heading text-3xl font-black text-[#102a43]">{t('publicHowTitle')}</h2></div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <article className="rounded-2xl border border-[#d9e2ec] bg-[#f7faf7] p-6 sm:p-7"><div className="flex items-center gap-3 text-[#102a43]"><Users className="h-6 w-6 text-[#138808]" /><h3 className="font-heading text-xl font-extrabold">{t('publicWorkerTitle')}</h3></div><p className="mt-4 text-sm sm:text-base leading-relaxed text-slate-600">{t('publicWorkerBody')}</p></article>
-                <article className="rounded-2xl border border-[#d9e2ec] bg-[#fbf7f1] p-6 sm:p-7"><div className="flex items-center gap-3 text-[#102a43]"><Briefcase className="h-6 w-6 text-[#f28c28]" /><h3 className="font-heading text-xl font-extrabold">{t('publicEmployerTitle')}</h3></div><p className="mt-4 text-sm sm:text-base leading-relaxed text-slate-600">{t('publicEmployerBody')}</p></article>
-              </div>
-            </div>
-          </section>
-
-          <section id="public-features" className="py-12 sm:py-16">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-7"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#138808]">{t('publicNavFeatures')}</p><h2 className="mt-2 font-heading text-3xl font-black text-[#102a43]">{t('publicFeaturesTitle')}</h2></div><p className="max-w-xl text-sm leading-relaxed text-slate-500">{t('publicFeaturesBody')}</p></div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <motion.section id="public-features" className="py-14 sm:py-20" initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.45 }}>
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">{t('publicNavFeatures')}</p><h2 className="mt-3 font-heading text-3xl font-black tracking-tight text-[#102a43] sm:text-4xl">{t('publicFeaturesTitle')}</h2></div><p className="max-w-xl text-sm leading-7 text-slate-500">{t('publicFeaturesBody')}</p></div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {[
                   { icon: Search, label: t('publicFeatureJobs') },
                   { icon: Users, label: t('publicFeatureProfiles') },
@@ -1273,16 +1319,49 @@ export function Auth({
                   { icon: CalendarDays, label: t('publicFeatureAttendance') },
                   { icon: Wallet, label: t('publicFeatureWages') },
                   { icon: Tractor, label: t('publicFeatureEquipment') },
-                ].map(({ icon: Icon, label }) => <div key={label} className="min-h-[116px] rounded-xl border border-[#d9e2ec] bg-white p-4 flex flex-col items-center justify-center gap-3 text-center"><Icon className="h-6 w-6 text-[#102a43]" /><span className="text-xs sm:text-sm font-semibold leading-snug text-slate-700">{label}</span></div>)}
+                ].map(({ icon: Icon, label }, index) => <motion.div key={label} initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : index * 0.045 }} whileHover={prefersReducedMotion ? undefined : { y: -3 }} className="qh-surface flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-2xl bg-white p-4 text-center"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef8f4] text-[#137348]"><Icon className="h-5 w-5" /></div><span className="text-xs font-bold leading-snug text-slate-700 sm:text-sm">{label}</span></motion.div>)}
               </div>
-              <div className="mt-3 flex items-center gap-3 rounded-xl border border-[#d9e2ec] bg-[#f5f8fa] px-4 py-4"><Smartphone className="h-6 w-6 shrink-0 text-[#138808]" /><p className="text-sm text-slate-600">{t('publicMobileAndLanguage')}</p></div>
+              <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#d9e2ec] bg-[#f5f8fa] px-4 py-4 sm:px-5"><Smartphone className="h-6 w-6 shrink-0 text-[#138808]" /><p className="text-sm leading-relaxed text-slate-600">{t('publicMobileAndLanguage')}</p></div>
+            </div>
+          </motion.section>
+
+          <section className="bg-[#102a43] py-12 sm:py-16">
+            <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
+              <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#f5b36d]">QuickHire</p><h2 className="mt-2 font-heading text-2xl font-black text-white sm:text-3xl">{t('publicHeroTitle')}</h2><p className="mt-3 text-sm leading-relaxed text-slate-300">{t('publicAuthDialogIntro')}</p></div>
+              <div className="flex w-full flex-wrap gap-3 md:w-auto"><button type="button" aria-label={`${t('authRegisterTab')} — QuickHire`} onClick={() => openPublicAuth(true)} className="qh-interactive rounded-xl bg-[#f28c28] px-5 py-3 font-bold text-[#102a43] hover:bg-[#ffad58]">{t('authRegisterTab')}</button><button type="button" aria-label={`${t('authLoginTab')} — QuickHire`} onClick={() => openPublicAuth(false)} className="qh-interactive rounded-xl border border-white/30 px-5 py-3 font-bold text-white hover:bg-white/10">{t('authLoginTab')}</button></div>
             </div>
           </section>
 
-          <section id="public-safety" className="border-y border-[#d9e2ec] bg-white py-12 sm:py-14">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-6">
-              <div className="rounded-2xl border border-[#d9e2ec] bg-[#f5f8fa] p-6 sm:p-8"><div className="flex items-center gap-3"><ShieldCheck className="h-7 w-7 text-[#138808]" /><h2 className="font-heading text-2xl font-black text-[#102a43]">{t('publicSafetyTitle')}</h2></div><p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">{t('publicFraudBody')}</p><p className="mt-3 text-sm font-semibold text-slate-700">{t('publicWomenSafetyBody')}</p><p className="mt-4 text-xs text-slate-500">{t('publicEmergencyNote')}</p><a href="https://www.india.gov.in/directory/helpline" target="_blank" rel="noreferrer" className="mt-4 inline-flex text-sm font-bold text-[#138808] underline underline-offset-4">{t('publicHelplineDirectory')}</a></div>
-              <div className="rounded-2xl border border-[#d9e2ec] bg-white p-6 sm:p-8 flex flex-col justify-between"><div><div className="flex items-center gap-3 text-[#102a43]"><Headphones className="h-6 w-6 text-[#f28c28]" /><h3 className="font-heading text-xl font-extrabold">{t('publicContactTitle')}</h3></div><p className="mt-3 text-sm leading-relaxed text-slate-600">{t('publicContactBody')}</p></div><p className="mt-6 border-t border-[#d9e2ec] pt-4 text-xs leading-relaxed text-slate-500">{t('publicDisclaimer')}</p></div>
+
+
+          <section id="public-faq" className="bg-[#f5f8fa] py-14 sm:py-16">
+            <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+              <div className="mx-auto max-w-2xl text-center">
+                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">QuickHire</p>
+                <h2 className="mt-2 font-heading text-2xl font-black text-[#102a43] sm:text-3xl">{t('publicFaqTitle')}</h2>
+              </div>
+              <div className="mt-8 space-y-3">
+                {[
+                  { question: t('publicFaqWho'), answer: t('publicFaqWhoAnswer') },
+                  { question: t('publicFaqWorker'), answer: t('publicFaqWorkerAnswer') },
+                  { question: t('publicFaqEmployer'), answer: t('publicFaqEmployerAnswer') },
+                  { question: t('publicFaqTrust'), answer: t('publicFaqTrustAnswer') },
+                ].map(({ question, answer }) => (
+                  <details key={question} className="qh-surface group rounded-xl bg-white px-5 py-4 sm:px-6">
+                    <summary className="cursor-pointer list-none pr-6 font-bold text-[#102a43] marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#138808]">
+                      {question}
+                    </summary>
+                    <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">{answer}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section id="public-safety" className="border-y border-[#d9e2ec] bg-white py-14 sm:py-16">
+            <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
+              <div className="rounded-2xl border border-[#d9e2ec] bg-[#f5f8fa] p-6 sm:p-8"><div className="flex items-center gap-3"><ShieldCheck className="h-7 w-7 text-[#138808]" /><h2 className="font-heading text-2xl font-black text-[#102a43]">{t('publicSafetyTitle')}</h2></div><p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600">{t('publicFraudBody')}</p><p className="mt-3 text-sm font-semibold leading-7 text-slate-700">{t('publicWomenSafetyBody')}</p><p className="mt-4 text-xs leading-relaxed text-slate-500">{t('publicEmergencyNote')}</p><a href="https://www.india.gov.in/directory/helpline" target="_blank" rel="noreferrer" className="qh-interactive mt-5 inline-flex text-sm font-bold text-[#137348] underline underline-offset-4">{t('publicHelplineDirectory')}</a></div>
+              <div className="qh-surface flex flex-col justify-between rounded-2xl bg-white p-6 sm:p-8"><div><div className="flex items-center gap-3 text-[#102a43]"><Headphones className="h-6 w-6 text-[#f28c28]" /><h3 className="font-heading text-xl font-extrabold">{t('publicContactTitle')}</h3></div><p className="mt-4 text-sm leading-7 text-slate-600">{t('publicContactBody')}</p></div><p className="mt-6 border-t border-[#d9e2ec] pt-4 text-xs leading-relaxed text-slate-500">{t('publicDisclaimer')}</p></div>
             </div>
           </section>
         </main>
@@ -1290,7 +1369,7 @@ export function Auth({
         <footer id="public-contact" className="bg-[#102a43] text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
             <div><div className="flex items-center gap-3"><img src="/quickhire-logo.svg" alt="" className="h-10 w-10 rounded-lg object-cover" /><span className="font-heading text-xl font-black">Quick<span className="text-[#f28c28]">Hire</span></span></div><p className="mt-1 text-xs text-slate-300">{t('appTagline')}</p></div>
-            <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-200"><a href="#public-about">{t('publicNavAbout')}</a><a href="#public-features">{t('publicNavFeatures')}</a><a href="#public-safety">{t('publicNavSafety')}</a><a href="#public-contact">{t('publicNavContact')}</a></nav>
+            <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-200"><a href="#public-about">{t('publicNavAbout')}</a><a href="#public-features">{t('publicNavFeatures')}</a><a href="#public-faq">{t('publicNavFaq')}</a><a href="#public-safety">{t('publicNavSafety')}</a><a href="#public-contact">{t('publicNavContact')}</a></nav>
             <p className="max-w-sm text-[11px] leading-relaxed text-slate-300">{t('publicDisclaimer')}</p>
           </div>
           <div className="border-t border-white/15 py-3 text-center text-[11px] text-slate-400">© {new Date().getFullYear()} QuickHire · {t('allRightsReserved')}</div>
