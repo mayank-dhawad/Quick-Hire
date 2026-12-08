@@ -166,11 +166,11 @@ DROP POLICY IF EXISTS "Profiles select policy" ON public.profiles;
 DROP POLICY IF EXISTS "profiles_select_policy" ON public.profiles;
 
 -- Dynamic cleanup of any other permissive SELECT policy on profiles
-DO $$
+DO $cleanup$
 DECLARE
-    r RECORD;
+    policy_record RECORD;
 BEGIN
-    FOR r IN (
+    FOR policy_record IN (
         SELECT policyname
         FROM pg_policies
         WHERE schemaname = 'public'
@@ -178,9 +178,10 @@ BEGIN
           AND cmd = 'SELECT'
           AND qual = 'true'
     ) LOOP
-        EXECUTE format('DROP POLICY IF EXISTS %I ON public.profiles;', r.policyname);
+        EXECUTE format('DROP POLICY IF EXISTS %I ON public.profiles;', policy_record.policyname);
     END LOOP;
-END $$;
+END;
+$cleanup$;
 
 -- 4.2 Create strict, least-privilege SELECT policy on profiles
 -- Users can only read:
