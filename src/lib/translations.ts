@@ -3092,6 +3092,7 @@ export const translations: Record<string, Record<string, string>> = {
     "publicEmployerShort": "స్థానిక కార్మికులను నియమించండి",
     "publicTrustSummary": "పని అన్వేషణ, పని సమన్వయం మరియు పని, వేతనాల స్పష్టమైన రికార్డుల కోసం ఒక వేదిక.",
     "publicFeatureJobs": "పని అన్వేషణ",
+    "publicFeatureJobPosting": "ఉద్యోగ ప్రకటన పోస్ట్ చేయడం",
     "publicFeatureProfiles": "కార్మికుల ప్రొఫైళ్లు",
     "publicFeatureWorkforce": "కార్మిక నిర్వహణ",
     "publicFeatureAttendance": "హాజరు నమోదు",
