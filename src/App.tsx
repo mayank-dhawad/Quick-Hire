@@ -2538,7 +2538,7 @@ export default function App() {
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="min-h-[45vh]"
             >
-          {!user && (activeTab === 'explore' || activeTab === 'faqs' || activeTab === 'support' || activeTab === 'about') && (
+          {(activeTab === 'explore' || activeTab === 'faqs' || activeTab === 'support' || activeTab === 'about') && (
             <PublicInfoTab
               section={activeTab}
               currentLang={currentLang}
