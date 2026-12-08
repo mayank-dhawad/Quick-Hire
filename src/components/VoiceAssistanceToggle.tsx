@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { getVoiceAssistanceEnabled, setVoiceAssistanceEnabled, subscribeToVoiceAssistance } from '../lib/speech';
+import { normalizeLanguage } from '../lib/translations';
 
 const labels: Record<string, { name: string; on: string; off: string; turnOn: string; turnOff: string }> = {
   English: { name: 'Voice assistance', on: 'On', off: 'Off', turnOn: 'Turn on', turnOff: 'Turn off' },
@@ -13,7 +14,7 @@ const labels: Record<string, { name: string; on: string; off: string; turnOn: st
 export function VoiceAssistanceToggle({ currentLang = 'English' }: { currentLang?: string }) {
   const [enabled, setEnabled] = useState(() => getVoiceAssistanceEnabled());
   useEffect(() => subscribeToVoiceAssistance(setEnabled), []);
-  const copy = labels[currentLang] || labels.English;
+  const copy = labels[normalizeLanguage(currentLang)] || labels.English;
 
   return (
     <button
