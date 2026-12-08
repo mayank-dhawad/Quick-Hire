@@ -226,7 +226,7 @@ describe('Multilingual Translation Dictionary', () => {
           expect(value.trim().length).toBeGreaterThan(0);
           expect(value).not.toBe(key);
           if (key.endsWith('Steps')) {
-            expect(value.split('\\n').length).toBeGreaterThanOrEqual(3);
+            expect(value.split('\n').length).toBeGreaterThanOrEqual(3);
           }
         });
       }
