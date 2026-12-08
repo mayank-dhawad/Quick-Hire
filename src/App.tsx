@@ -1357,27 +1357,8 @@ export default function App() {
       </Suspense>
     );
   }
-
-
-  // Public launch experience: no operational listings or private records before login.
-  if (!user) {
-    return (
-      <Auth
-        isGate
-        currentLang={currentLang}
-        onLangChange={handleLangChange}
-        onLoginSuccess={(loggedInUser, role) => {
-          safeSetUser(loggedInUser);
-          setUserRole(role);
-          fetchUserData(loggedInUser, true);
-          if (role === 'admin') {
-            navigateTo('/admin');
-            setAppRoute('admin-overview');
-          }
-        }}
-      />
-    );
-  }
+  // Logged-out visitors use the public Home / Explore / FAQs / Support / About shell.
+  // Auth remains available through the login/register controls and modal.
 
   return (
     <div className={`min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans selection:bg-[#102a43] selection:text-white overflow-x-hidden w-full ${fontSizeZoom === 'larger' ? 'text-base' : fontSizeZoom === 'large' ? 'text-[15px]' : 'text-sm'
