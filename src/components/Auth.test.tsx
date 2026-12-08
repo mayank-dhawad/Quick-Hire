@@ -77,7 +77,7 @@ describe('QuickHire public landing and authentication entry', () => {
     expect(screen.getByPlaceholderText(/Enter 10-digit mobile number/i)).toBeInTheDocument();
   });
 
-  it('opens a concise role-specific walkthrough and closes it with Escape', () => {
+  it('opens a concise role-specific walkthrough and closes it with Escape', async () => {
     render(<Auth isGate currentLang="English" />);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'See how it works' })[0]);
