@@ -37,6 +37,7 @@ export function PublicInfoTab({ section, currentLang = 'English', onNavigate, on
         { icon: Wallet, title: t('publicFeatureWages'), body: t('publicGuideWagesDescription') },
       ]
     : [
+        { icon: ClipboardList, title: t('publicFeatureJobPosting'), body: t('publicGuideEmployerDescription') },
         { icon: Users, title: t('publicFeatureProfiles'), body: t('publicGuideProfilesDescription') },
         { icon: ClipboardList, title: t('publicFeatureWorkforce'), body: t('publicGuideWorkforceDescription') },
         { icon: CalendarCheck, title: t('publicFeatureAttendance'), body: t('publicGuideAttendanceDescription') },
