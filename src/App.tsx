@@ -2963,7 +2963,7 @@ export default function App() {
       {/* MOBILE BOTTOM NAVIGATION BAR (FIXED ON SCREEN BOTTOM FOR EASY 1-THUMB NAVIGATION) */}
       <nav
         aria-label="Mobile Navigation"
-        className={!user ? 'hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95' : 'md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95 backdrop-blur-md border-t border-[#f28c28]/50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.25)]"
+        className={!user ? 'hidden' : 'md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95 backdrop-blur-md border-t border-[#f28c28]/50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.25)]'}
       >
         <div className="grid grid-cols-5 h-16 items-center px-1">
           {/* 1. Home */}
