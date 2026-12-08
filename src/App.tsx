@@ -253,14 +253,14 @@ export default function App() {
   interface ToastItem {
     id: string;
     message: string;
-    type: 'success' | 'error' | 'info';
+    type: 'success' | 'error' | 'flag';
   }
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   // GIGW Accessibility Font Size state ('normal' | 'large' | 'larger')
   const [fontSizeZoom, setFontSizeZoom] = useState<'normal' | 'large' | 'larger'>('normal');
 
   const showToast = useCallback(
-    (message: string, type: 'success' | 'error' | 'info' = 'success', speak = true) => {
+    (message: string, type: 'success' | 'error' | 'flag' = 'success', speak = true) => {
       const id = 'toast_' + Date.now();
       setToasts((prev) => [...prev, { id, message, type }]);
       if (speak) {
@@ -864,7 +864,7 @@ export default function App() {
       setEquipmentList([]);
       setActiveJobs([]);
       setIsWorkerModalOpen(false);
-      showToast(t('accountDeactivatedSuccess'), 'info');
+      showToast(t('accountDeactivatedSuccess'), 'flag');
     } catch (err) {
       console.error('Error during deactivation sign out:', err);
     }
@@ -904,7 +904,7 @@ export default function App() {
       setIsWorkerModalOpen(false);
       navigateTo('/');
       setAppRoute('public');
-      showToast('Logged out successfully', 'info');
+      showToast('Logged out successfully', 'flag');
     }
   }, [safeSetUser, showToast]);
 
@@ -1020,7 +1020,7 @@ export default function App() {
 
       if (applyError) {
         if (applyError.code === '23505') {
-          showToast('You have already applied for this job!', 'info');
+          showToast('You have already applied for this job!', 'flag');
           setAppliedJobIds((prev) => new Set(prev).add(jobId));
         } else {
           throw applyError;
@@ -1309,7 +1309,7 @@ export default function App() {
           globalSearchQuery={adminSearchQuery}
           onGlobalSearchChange={setAdminSearchQuery}
           onLogout={async () => {
-            showToast(t('adminSessionClosed'), 'info');
+            showToast(t('adminSessionClosed'), 'flag');
             clearAdminSession();
             sessionStorage.removeItem('quickhire_admin_preview_citizen');
             try {
@@ -1396,7 +1396,7 @@ export default function App() {
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               className={`p-4 rounded-2xl shadow-xl border flex items-center justify-between gap-3 pointer-events-auto backdrop-blur-md ${toast.type === 'error'
                   ? 'bg-rose-50/95 text-rose-900 border-rose-200'
-                  : toast.type === 'info'
+                  : toast.type === 'flag'
                     ? 'bg-amber-50/95 text-amber-900 border-amber-200'
                     : 'bg-emerald-50/95 text-emerald-950 border-emerald-200'
                 }`}
@@ -1404,7 +1404,7 @@ export default function App() {
               <div className="flex items-center gap-2.5">
                 {toast.type === 'error' ? (
                   <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
-                ) : toast.type === 'info' ? (
+                ) : toast.type === 'flag' ? (
                   <Sparkles className="w-5 h-5 text-amber-600 shrink-0" />
                 ) : (
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -2155,9 +2155,9 @@ export default function App() {
                 {([
                   ['home', t('tabHome'), 'landmark'],
                   ['explore', t('publicExplore'), 'compass'],
-                  ['faqs', t('publicNavFaq'), 'circle-help'],
-                  ['support', t('publicContactTitle'), 'headset'],
-                  ['about', t('publicNavAbout'), 'info'],
+                  ['faqs', t('publicNavFaq'), 'bell'],
+                  ['support', t('publicContactTitle'), 'phone'],
+                  ['about', t('publicNavAbout'), 'flag'],
                 ] as const).map(([tab, label, icon]) => (
                   <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={'px-3.5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap qh-interactive border-b-4 flex items-center gap-2 shrink-0 ' + (activeTab === tab ? 'border-b-[#f28c28] bg-white/15 text-white' : 'border-b-transparent text-slate-200 hover:text-white hover:bg-white/10')}>
                     <EmojiIcon name={icon} className="h-4 w-4" /><span>{label}</span>
@@ -2363,9 +2363,9 @@ export default function App() {
                   {([
                     ['home', t('tabHome'), 'landmark'],
                     ['explore', t('publicExplore'), 'compass'],
-                    ['faqs', t('publicNavFaq'), 'circle-help'],
-                    ['support', t('publicContactTitle'), 'headset'],
-                    ['about', t('publicNavAbout'), 'info'],
+                    ['faqs', t('publicNavFaq'), 'bell'],
+                    ['support', t('publicContactTitle'), 'phone'],
+                    ['about', t('publicNavAbout'), 'flag'],
                   ] as const).map(([tab, label, icon]) => (
                     <button key={tab} type="button" onClick={() => { setActiveTab(tab); setMobileMenuOpen(false); }} className={'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ' + (activeTab === tab ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10')}>
                       <EmojiIcon name={icon} className="h-4 w-4" /><span>{label}</span>
@@ -2731,7 +2731,7 @@ export default function App() {
                 }
                 setEmployerDescription(`Direct re-engagement assignment for trusted worker: ${worker.name}.`);
                 setActiveTab('post-job');
-                showToast(`Pre-filled job details for ${worker.name}. Review and confirm to post.`, 'info');
+                showToast(`Pre-filled job details for ${worker.name}. Review and confirm to post.`, 'flag');
               }}
               onViewWorkerProfile={(workerId) => {
                 const found = directoryWorkers.find((w) => w.id === workerId);
