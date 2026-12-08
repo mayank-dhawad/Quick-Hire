@@ -71,6 +71,49 @@ describe('QuickHire Application Routing & Access Isolation', () => {
     expect(screen.getByText(/Public Portal/i)).toBeInTheDocument();
   });
 
+  it('repairs a missing workers row when an existing worker session is restored', async () => {
+    const mockUser = {
+      id: 'legacy-worker-user',
+      email: 'legacy-worker@quickhire.in',
+      user_metadata: { full_name: 'Legacy Worker' },
+    };
+    const { supabase } = await import('../lib/supabase');
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { user: mockUser as unknown as import('@supabase/supabase-js').User } as unknown as import('@supabase/supabase-js').Session },
+      error: null,
+    });
+
+    const workerInsert = vi.fn().mockResolvedValue({ data: null, error: null });
+    vi.mocked(supabase.from).mockImplementation(((table: string) => {
+      const builder: Record<string, unknown> = {};
+      builder.select = vi.fn(() => builder);
+      builder.eq = vi.fn(() => builder);
+      builder.in = vi.fn(() => builder);
+      builder.order = vi.fn(() => builder);
+      builder.single = vi.fn().mockResolvedValue({ data: null, error: null });
+      builder.maybeSingle = vi.fn().mockResolvedValue(
+        table === 'profiles'
+          ? { data: { id: mockUser.id, role: 'worker', account_status: 'active', can_manage_rentals: false }, error: null }
+          : { data: null, error: null }
+      );
+      builder.insert = workerInsert;
+      builder.upsert = vi.fn().mockResolvedValue({ data: null, error: null });
+      builder.update = vi.fn(() => builder);
+      return builder;
+    }) as unknown as typeof supabase.from);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(workerInsert).toHaveBeenCalledWith({
+        id: mockUser.id,
+        category: 'Daily work',
+        skills: [],
+        is_available: true,
+      });
+    });
+  });
+
   it('does not trust a forged browser admin-session marker to open the admin console', async () => {
     sessionStorage.setItem('quickhire_admin_auth_session', JSON.stringify({
       user: { id: 'forged-admin-user', email: 'fake@example.com' },
