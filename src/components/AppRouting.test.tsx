@@ -115,6 +115,8 @@ describe('QuickHire Application Routing & Access Isolation', () => {
   });
 
   it('does not trust a forged browser admin-session marker to open the admin console', async () => {
+    const { supabase } = await import('../lib/supabase');
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: null }, error: null });
     sessionStorage.setItem('quickhire_admin_auth_session', JSON.stringify({
       user: { id: 'forged-admin-user', email: 'fake@example.com' },
       adminRole: 'super_admin',
