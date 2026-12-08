@@ -94,7 +94,7 @@ describe('QuickHire public landing and authentication entry', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Learn about Worker profiles' }));
     expect(screen.getByRole('dialog', { name: 'Worker profiles' })).toBeInTheDocument();
-    expect(screen.getByText(/Private account and payment details are kept separate/i)).toBeInTheDocument();
+    expect(screen.getByText(/Private account and payment details remain separate from public profile information/i)).toBeInTheDocument();
     expect(screen.getByText(/What you can do/i)).toBeInTheDocument();
   });
 });
