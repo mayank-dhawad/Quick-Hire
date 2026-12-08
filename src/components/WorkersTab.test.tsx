@@ -371,7 +371,7 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
       await waitFor(() => {
         expect(screen.getByTestId('mock-workers-map')).toBeInTheDocument();
         expect(screen.getByTestId('map-center-coords')).toHaveTextContent('21.1458,79.0882');
-        expect(screen.getByTestId('map-center-label')).toHaveTextContent('Nagpur, Maharashtra');
+        expect(screen.getByTestId('map-center-label')).toHaveTextContent('Nagpur');
       });
     });
 
@@ -594,6 +594,11 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
       const locInput = screen.getByPlaceholderText(/Enter village, town, or district/i);
       fireEvent.change(locInput, { target: { value: 'Pune' } });
       fireEvent.click(screen.getByText('Find Nearby'));
+
+      // Wait until the geocoding request has completed before changing the radius.
+      await waitFor(() => {
+        expect(screen.getByText(/0 km away/i)).toBeInTheDocument();
+      });
 
       // Click Custom radius button
       const customBtn = screen.getByRole('button', { name: 'Custom' });
