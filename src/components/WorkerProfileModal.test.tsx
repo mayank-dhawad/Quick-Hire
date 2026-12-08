@@ -841,7 +841,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     expect(upsertWorkersCalls.length).toBeGreaterThan(0);
     expect(upsertWorkersCalls[0].latitude).toBe(18.8256);
     expect(upsertWorkersCalls[0].longitude).toBe(74.3789);
-    expect(upsertWorkersCalls[0].preferred_work_location).toContain('15 km');
+    expect(upsertProfilesCalls[0].preferred_work_location).toContain('15 km');
   });
 
   it('displays coordinates and preferred working location in read-only profile view', async () => {
@@ -873,7 +873,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
               id: 'worker-uuid-123',
               latitude: 18.8256,
               longitude: 74.3789,
-              preferred_work_location: 'Shirur, Pune (Radius: 25 km)',
+              geocoded_address: 'Shirur, Pune, Maharashtra, India',
             },
             error: null,
           }),
