@@ -2155,8 +2155,8 @@ export default function App() {
                 {([
                   ['home', t('tabHome'), 'landmark'],
                   ['explore', t('publicExplore'), 'compass'],
-                  ['faqs', t('publicNavFaq'), 'bell'],
-                  ['support', t('publicContactTitle'), 'phone'],
+                  ['faqs', t('publicNavFaqs'), 'bell'],
+                  ['support', t('publicNavSupport'), 'phone'],
                   ['about', t('publicNavAbout'), 'flag'],
                 ] as const).map(([tab, label, icon]) => (
                   <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={'px-3.5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap qh-interactive border-b-4 flex items-center gap-2 shrink-0 ' + (activeTab === tab ? 'border-b-[#f28c28] bg-white/15 text-white' : 'border-b-transparent text-slate-200 hover:text-white hover:bg-white/10')}>
@@ -2363,8 +2363,8 @@ export default function App() {
                   {([
                     ['home', t('tabHome'), 'landmark'],
                     ['explore', t('publicExplore'), 'compass'],
-                    ['faqs', t('publicNavFaq'), 'bell'],
-                    ['support', t('publicContactTitle'), 'phone'],
+                    ['faqs', t('publicNavFaqs'), 'bell'],
+                    ['support', t('publicNavSupport'), 'phone'],
                     ['about', t('publicNavAbout'), 'flag'],
                   ] as const).map(([tab, label, icon]) => (
                     <button key={tab} type="button" onClick={() => { setActiveTab(tab); setMobileMenuOpen(false); }} className={'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ' + (activeTab === tab ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10')}>
