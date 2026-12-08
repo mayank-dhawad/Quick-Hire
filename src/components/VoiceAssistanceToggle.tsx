@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { getVoiceAssistanceEnabled, setVoiceAssistanceEnabled, subscribeToVoiceAssistance } from '../lib/speech';
 
-const labels: Record<string, { name: string; on: string; off: string }> = {
-  English: { name: 'Voice assistance', on: 'On', off: 'Off' },
-  'हिंदी (Hindi)': { name: 'आवाज़ सहायता', on: 'चालू', off: 'बंद' },
-  'मराठी (Marathi)': { name: 'आवाज सहाय्य', on: 'चालू', off: 'बंद' },
-  'বাংলা (Bengali)': { name: 'ভয়েস সহায়তা', on: 'চালু', off: 'বন্ধ' },
-  'తెలుగు (Telugu)': { name: 'వాయిస్ సహాయం', on: 'ఆన్', off: 'ఆఫ్' },
+const labels: Record<string, { name: string; on: string; off: string; turnOn: string; turnOff: string }> = {
+  English: { name: 'Voice assistance', on: 'On', off: 'Off', turnOn: 'Turn on', turnOff: 'Turn off' },
+  'हिंदी (Hindi)': { name: 'आवाज़ सहायता', on: 'चालू', off: 'बंद', turnOn: 'चालू करें', turnOff: 'बंद करें' },
+  'मराठी (Marathi)': { name: 'आवाज सहाय्य', on: 'चालू', off: 'बंद', turnOn: 'चालू करा', turnOff: 'बंद करा' },
+  'বাংলা (Bengali)': { name: 'ভয়েস সহায়তা', on: 'চালু', off: 'বন্ধ', turnOn: 'চালু করুন', turnOff: 'বন্ধ করুন' },
+  'తెలుగు (Telugu)': { name: 'వాయిస్ సహాయం', on: 'ఆన్', off: 'ఆఫ్', turnOn: 'ఆన్ చేయండి', turnOff: 'ఆఫ్ చేయండి' },
 };
 
 export function VoiceAssistanceToggle({ currentLang = 'English' }: { currentLang?: string }) {
@@ -26,8 +26,9 @@ export function VoiceAssistanceToggle({ currentLang = 'English' }: { currentLang
       title={`${copy.name}: ${enabled ? copy.on : copy.off}`}
     >
       {enabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-      <span className="hidden sm:inline">{copy.name}</span>
-      <span>{enabled ? copy.on : copy.off}</span>
+      <span>{copy.name}</span>
+      <span className="font-extrabold">{enabled ? copy.on : copy.off}</span>
+      <span className="hidden md:inline text-[10px]">· {enabled ? copy.turnOff : copy.turnOn}</span>
     </button>
   );
 }
