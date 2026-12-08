@@ -20,6 +20,9 @@ const FAQ_KEYS = [
   ['publicFaqWorker', 'publicFaqWorkerAnswer'],
   ['publicFaqEmployer', 'publicFaqEmployerAnswer'],
   ['publicFaqTrust', 'publicFaqTrustAnswer'],
+  ['publicFaqApply', 'publicFaqApplyAnswer'],
+  ['publicFaqSafety', 'publicFaqSafetyAnswer'],
+  ['publicFaqRecords', 'publicFaqRecordsAnswer'],
 ] as const;
 
 export function PublicInfoTab({ section, currentLang = 'English', onNavigate, onLogin }: PublicInfoTabProps) {
