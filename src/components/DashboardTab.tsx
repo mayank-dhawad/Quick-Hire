@@ -556,16 +556,19 @@ export function DashboardTab({
 
         // Profile-owned fields must come from profiles, never from the workers
         // table's legacy location field (which represents an operating area).
+        const profileSource = (prof || {}) as Record<string, unknown>;
+        const claimedProfileSource = (claimedProfile || {}) as Record<string, unknown>;
+        const claimedWorkerSource = (claimedWorker || {}) as Record<string, unknown>;
         const profileOwnedFields = [
           'full_name', 'phone_number', 'daily_wage', 'experience_description',
           'preferred_work_location', 'availability_status', 'location',
           'village', 'city', 'district', 'state', 'pincode',
         ];
         for (const field of profileOwnedFields) {
-          const profileValue = prof?.[field];
+          const profileValue = profileSource[field];
           const isPlaceholderName = field === 'full_name' && profileValue === 'QuickHire User';
           const value = profileValue == null || profileValue === '' || isPlaceholderName
-            ? claimedProfile?.[field] ?? profileValue
+            ? claimedProfileSource[field] ?? profileValue
             : profileValue;
           if (value !== undefined) mergedProfile[field] = value;
         }
@@ -577,7 +580,7 @@ export function DashboardTab({
           const currentValue = mergedProfile[field];
           const isEmptyArray = Array.isArray(currentValue) && currentValue.length === 0;
           if (currentValue == null || currentValue === '' || isEmptyArray) {
-            mergedProfile[field] = claimedWorker?.[field] ?? claimedProfile?.[field] ?? currentValue;
+            mergedProfile[field] = claimedWorkerSource[field] ?? claimedProfileSource[field] ?? currentValue;
           }
         }
         setWorkerProfile(mergedProfile as WorkerProfileState);
