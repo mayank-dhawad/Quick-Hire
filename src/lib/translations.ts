@@ -2489,6 +2489,8 @@ export const translations: Record<string, Record<string, string>> = {
     "publicCommissionBadge": "০% কমিশন",
     "publicPortalBadge": "পোর্টাল",
     "publicNavFaq": "প্রশ্নোত্তর",
+    "publicNavFaqs": "প্রায়শই জিজ্ঞাসিত প্রশ্ন",
+    "publicNavSupport": "সহায়তা ও সমর্থন",
     "publicFaqTitle": "প্রায়শই জিজ্ঞাসিত প্রশ্ন",
     "publicFaqWho": "কারা QuickHire ব্যবহার করতে পারেন?",
     "publicFaqWhoAnswer": "QuickHire কাজ খুঁজছেন এমন কর্মী এবং কর্মী নিয়োগ করতে চান এমন নিয়োগকর্তাদের জন্য। প্রত্যেক ব্যবহারকারীর সঠিক ধরনের অ্যাকাউন্ট দিয়ে নিবন্ধন করা উচিত।",
