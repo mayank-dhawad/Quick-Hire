@@ -76,6 +76,27 @@ describe('QuickHire public landing and authentication entry', () => {
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Enter 10-digit mobile number/i)).toBeInTheDocument();
   });
+
+  it('opens a concise role-specific walkthrough and closes it with Escape', () => {
+    render(<Auth isGate currentLang="English" />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'See how it works' })[0]);
+    expect(screen.getByRole('dialog', { name: 'For workers' })).toBeInTheDocument();
+    expect(screen.getByText(/Create a worker account and add your skills/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'For workers' })).not.toBeInTheDocument();
+  });
+
+  it('opens a feature guide when a public feature tile is selected', () => {
+    render(<Auth isGate currentLang="English" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Learn about Worker profiles' }));
+    expect(screen.getByRole('dialog', { name: 'Worker profiles' })).toBeInTheDocument();
+    expect(screen.getByText(/Private account and payment details are kept separate/i)).toBeInTheDocument();
+    expect(screen.getByText('What you can do')).toBeInTheDocument();
+  });
 });
 
 describe('Auth Component with Supabase Native Phone Authentication', () => {
