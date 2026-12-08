@@ -1947,12 +1947,13 @@ export default function App() {
 
       {/* LAYER 2: INSTITUTIONAL BRANDING BAR */}
       <div className="bg-white border-b border-slate-200 py-3 sm:py-3.5 w-full shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-4">
-          {/* Left: Formal Emblem & Institutional Title */}
-          <div
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
+          {/* Centered, keyboard-accessible brand link returns to the public portal home. */}
+          <button
+            type="button"
             onClick={() => setActiveTab('home')}
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group shrink-0 min-w-0"
-          >
+            aria-label="QuickHire home"
+            className="col-start-2 flex items-center gap-2.5 sm:gap-3 cursor-pointer group shrink-0 min-w-0 bg-transparent text-left">
             <img src="/quickhire-logo.svg" alt="QuickHire" className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover border border-slate-200 shadow-sm transition-transform duration-200 group-hover:scale-[1.03] shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
@@ -1971,10 +1972,10 @@ export default function App() {
                 {t('appTagline')}
               </p>
             </div>
-          </div>
+          </button>
 
           {/* Right: Language Selector, User Role Badge, Profile, Logout */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="col-start-3 justify-self-end flex items-center gap-2 sm:gap-3 shrink-0">
 
             <VoiceAssistanceToggle currentLang={currentLang} />
 
@@ -2166,6 +2167,9 @@ export default function App() {
 
   )}
 
+            {/* Citizen dashboard is not part of the administrator console. */}
+            {userRole !== 'admin' && (
+            <>
             {/* Tab 5: Citizen Dashboard */}
             <button
               onClick={() => setActiveTab('my-jobs')}
@@ -2182,6 +2186,8 @@ export default function App() {
                 </span>
               )}
             </button>
+            </>
+            )}
 
             {/* Tab 6: Bank & DBT Payouts */}
             <button
@@ -2259,11 +2265,16 @@ export default function App() {
                     <button
                       onClick={() => {
                         setMobileMenuOpen(false);
-                        setActiveTab('my-jobs');
+                        if (userRole === 'admin') {
+                          navigateTo('/admin');
+                          setAppRoute('admin-overview');
+                        } else {
+                          setActiveTab('my-jobs');
+                        }
                       }}
                       className="px-3 py-2 rounded-xl text-xs font-bold bg-[#f28c28]/20 hover:bg-[#f28c28]/30 text-[#f28c28] border border-[#f28c28]/40 transition-colors flex items-center justify-center gap-1.5"
                     >
-                      <span><EmojiIcon name="chart" className="mr-1 h-4 w-4" /> Dashboard</span>
+                      <span><EmojiIcon name="chart" className="mr-1 h-4 w-4" /> {userRole === 'admin' ? 'Admin Console' : 'Dashboard'}</span>
                     </button>
                   </div>
                 </div>
@@ -2337,6 +2348,7 @@ export default function App() {
                   <EmojiIcon name="clipboard" className="h-4 w-4" />
                   <span>{t('tabPostJob')}</span>
                 </button>
+                {userRole !== 'admin' && (
                 <button
                   onClick={() => {
                     setActiveTab('my-jobs');
@@ -2355,6 +2367,7 @@ export default function App() {
                     </span>
                   )}
                 </button>
+                )}
                 <button
                   onClick={() => {
                     setActiveTab('bank');
@@ -2591,7 +2604,7 @@ export default function App() {
             />
           )}
 
-          {(activeTab === 'dashboard' || activeTab === 'my-jobs' || (activeTab === 'home' && userRole === 'employer')) && (
+          {userRole !== 'admin' && (activeTab === 'dashboard' || activeTab === 'my-jobs' || (activeTab === 'home' && userRole === 'employer')) && (
             <DashboardTab
               currentLang={currentLang}
               user={user}
