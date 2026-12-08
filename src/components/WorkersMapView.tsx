@@ -152,8 +152,8 @@ export const WorkersMapView: React.FC<WorkersMapViewProps> = ({
     return workers
       .map((worker) => ({
         ...worker,
-        latitude: parseCoordinate(worker.latitude) ?? parseCoordinate(worker.profiles?.latitude),
-        longitude: parseCoordinate(worker.longitude) ?? parseCoordinate(worker.profiles?.longitude),
+        latitude: parseCoordinate(worker.latitude),
+        longitude: parseCoordinate(worker.longitude),
       }))
       .filter(
         (worker): worker is WorkerItem & { latitude: number; longitude: number } =>
@@ -569,8 +569,8 @@ export const WorkersMapView: React.FC<WorkersMapViewProps> = ({
   const handleFocusWorkerFromSidebar = (worker: WorkerItem) => {
     setActiveWorkerId(worker.id);
     onSelectWorker?.(worker);
-    const latitude = worker.latitude ?? worker.profiles?.latitude;
-    const longitude = worker.longitude ?? worker.profiles?.longitude;
+    const latitude = worker.latitude;
+    const longitude = worker.longitude;
     if (latitude == null || longitude == null || !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude)) || (Number(latitude) === 0 && Number(longitude) === 0)) return;
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -757,13 +757,13 @@ export const WorkersMapView: React.FC<WorkersMapViewProps> = ({
                 <div className="py-8 px-3 text-center text-xs text-slate-500">No workers match these filters.</div>
               ) : filteredSidebarWorkers.map((worker) => {
                 const isSelected = (activeWorkerId || selectedWorkerId) === worker.id;
-                const latitude = worker.latitude ?? worker.profiles?.latitude;
-                const longitude = worker.longitude ?? worker.profiles?.longitude;
+                const latitude = worker.latitude;
+                const longitude = worker.longitude;
                 const hasCoordinates = latitude != null && longitude != null &&
                   Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) &&
                   !(Number(latitude) === 0 && Number(longitude) === 0);
                 const isAvailable = worker.is_available === true;
-                const locality = worker.profiles?.village || worker.profiles?.district || worker.profiles?.location || worker.preferred_work_location || 'Location not specified';
+                const locality = worker.preferred_work_location || 'Work area not specified';
                 const rating = worker.average_rating != null ? Number(worker.average_rating).toFixed(1) : 'New';
                 const catColor = getCategoryColor(worker.category);
 

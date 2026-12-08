@@ -43,20 +43,7 @@ vi.mock('../lib/geocoding', () => ({
     if (lat2 === 18.8256) return 60.5;
     return 120.0;
   }),
-  resolveLocalityCoordinates: vi.fn((input: unknown) => {
-    const str = typeof input === 'string' ? input : '';
-    if (str.toLowerCase().includes('nagpur')) {
-      return { latitude: 21.1458, longitude: 79.0882, displayName: 'Nagpur, Maharashtra' };
-    }
-    if (str.toLowerCase().includes('shirur')) {
-      return { latitude: 18.8256, longitude: 74.3789, displayName: 'Shirur, Pune, Maharashtra' };
-    }
-    if (str.toLowerCase().includes('pune')) {
-      return { latitude: 18.5204, longitude: 73.8567, displayName: 'Pune, Maharashtra' };
-    }
-    return null;
-  }),
-  getSavedPreferredLocation: vi.fn(() => null),
+  getSavedPreferredLocation: vi.fn(() => null),  getSavedPreferredLocation: vi.fn(() => null),
   savePreferredLocation: vi.fn(),
   getRecentLocations: vi.fn(() => [
     { lat: 18.5204, lon: 73.8567, label: 'Pune', radiusKm: 25 },
@@ -179,6 +166,8 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         phone_number: '9876543212',
         is_assisted_profile: false,
         village: 'Remote Village',
+        latitude: 18.8256,
+        longitude: 74.3789,
       },
     },
   ];

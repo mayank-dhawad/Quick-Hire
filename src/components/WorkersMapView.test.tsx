@@ -79,6 +79,8 @@ describe('WorkersMapView Component — Advanced Discovery Map', () => {
         phone_number: '9876543212',
         is_assisted_profile: false,
         village: 'Remote Hamlet',
+        latitude: 18.8256,
+        longitude: 74.3789,
       },
     },
   ];

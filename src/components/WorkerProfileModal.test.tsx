@@ -85,7 +85,6 @@ vi.mock('../lib/geocoding', () => ({
       isApproximatePincode: false,
     };
   }),
-  resolveLocalityCoordinates: vi.fn(() => null),
 }));
 
 describe('WorkerProfileModal Component - Schema Resiliency & Profile Management', () => {
@@ -208,7 +207,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     expect(screen.queryByText('Pooja Sharma')).not.toBeInTheDocument();
   });
 
-  it('gracefully handles missing location column by omitting location on upsert retry', async () => {
+  it('keeps canonical worker work-area fields when retrying after an optional-column error', async () => {
     const upsertProfilesCalls: Record<string, unknown>[] = [];
     const upsertWorkersCalls: Record<string, unknown>[] = [];
 
@@ -239,11 +238,11 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
           maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
           upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
             upsertWorkersCalls.push(payload);
-            // Simulate missing daily_wage or location column on workers table
-            if ('daily_wage' in payload || 'location' in payload) {
+            // Simulate an optional description column missing; the retry must retain work-area fields.
+            if ('experience_description' in payload) {
               return Promise.resolve({
                 data: null,
-                error: { code: '42703', message: 'column workers.location does not exist' },
+                error: { code: '42703', message: 'column workers.experience_description does not exist' },
               });
             }
             return Promise.resolve({ data: payload, error: null });
@@ -308,10 +307,11 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     expect(upsertProfilesCalls[1].district).toBe('Meerut');
     expect(upsertProfilesCalls[1].state).toBe('Uttar Pradesh');
 
-    // Verify workers retry omitted daily_wage and location
+    // Retry may omit optional description fields, but must keep canonical work-area fields.
     expect(upsertWorkersCalls.length).toBe(2);
-    expect(upsertWorkersCalls[1]).not.toHaveProperty('location');
-    expect(upsertWorkersCalls[1]).not.toHaveProperty('daily_wage');
+    expect(upsertWorkersCalls[1]).toHaveProperty('location');
+    expect(upsertWorkersCalls[1]).toHaveProperty('preferred_work_location');
+    expect(upsertWorkersCalls[1]).not.toHaveProperty('experience_description');
     expect(upsertWorkersCalls[1].category).toBe('Agriculture');
   });
 

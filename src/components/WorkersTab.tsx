@@ -30,7 +30,6 @@ import { WorkersMapView } from './WorkersMapView';
 import {
   geocodeAddress,
   calculateHaversineDistanceKm,
-  resolveLocalityCoordinates,
   getSavedPreferredLocation,
   savePreferredLocation,
   getRecentLocations,
@@ -281,28 +280,7 @@ export function WorkersTab({
     try {
       const activeRadius = selectedRadiusKm || 50;
 
-      // 1. Check instant offline locality centroid cache first (0ms latency)
-      const offlineCentroid = resolveLocalityCoordinates(clean);
-      if (offlineCentroid) {
-        const targetLoc: PreferredLocation = {
-          lat: offlineCentroid.latitude,
-          lon: offlineCentroid.longitude,
-          label: offlineCentroid.displayName.split(',')[0] || clean,
-          radiusKm: activeRadius,
-        };
-        setSearchCoords({
-          lat: targetLoc.lat,
-          lon: targetLoc.lon,
-          label: targetLoc.label,
-        });
-        setSelectedRadiusKm(activeRadius);
-        setSortByNearest(true);
-        setShowMapView(true);
-        savePreferredLocation(targetLoc);
-        saveRecentLocation(targetLoc);
-        setRecentLocations(getRecentLocations());
-        return;
-      }
+      // Resolve the entered work/search location through the live geocoder only.
 
       // 2. Throttled Nominatim geocoding
       const res = await geocodeAddress(clean);
@@ -352,41 +330,10 @@ export function WorkersTab({
 
     const activeRadius = selectedRadiusKm || 25;
 
-    // Instant offline dictionary check for cities / rural centres (e.g. "Nagpur", "Nagpur, Maharashtra", "Pune")
-    const centroid = resolveLocalityCoordinates(q);
-    if (centroid) {
-      const targetLoc: PreferredLocation = {
-        lat: centroid.latitude,
-        lon: centroid.longitude,
-        label: centroid.displayName,
-        radiusKm: activeRadius,
-      };
-      setSearchCoords((prev) => {
-        if (
-          prev &&
-          Math.abs(prev.lat - centroid.latitude) < 0.001 &&
-          Math.abs(prev.lon - centroid.longitude) < 0.001
-        ) {
-          return prev;
-        }
-        return {
-          lat: centroid.latitude,
-          lon: centroid.longitude,
-          label: centroid.displayName,
-        };
-      });
-      setSelectedRadiusKm(activeRadius);
-      setSortByNearest(true);
-      setShowMapView(true);
-      savePreferredLocation(targetLoc);
-      saveRecentLocation(targetLoc);
-      setRecentLocations(getRecentLocations());
-      return;
-    }
-
+    // Ordinary locality names are resolved only through the live geocoder.
     // Debounced fallback for address/locality names via geocodeAddress
     const timer = setTimeout(async () => {
-      if (q.includes(',') || /\b(district|dist|taluka|village|city|state|road|camp)\b/i.test(q)) {
+      if (q.length >= 3) {
         const res = await geocodeAddress(q);
         if (res) {
           const targetLoc: PreferredLocation = {
@@ -420,20 +367,13 @@ export function WorkersTab({
   const processedWorkers = React.useMemo(() => {
     return filteredWorkers
       .map((w) => {
-        // Resolve worker coordinates strictly from verified database fields (worker -> profile)
-        const lat =
-          w.latitude !== null && w.latitude !== undefined && !isNaN(Number(w.latitude)) && Number(w.latitude) !== 0
-            ? Number(w.latitude)
-            : w.profiles?.latitude !== null && w.profiles?.latitude !== undefined && !isNaN(Number(w.profiles.latitude)) && Number(w.profiles.latitude) !== 0
-            ? Number(w.profiles.latitude)
-            : null;
-
-        const lon =
-          w.longitude !== null && w.longitude !== undefined && !isNaN(Number(w.longitude)) && Number(w.longitude) !== 0
-            ? Number(w.longitude)
-            : w.profiles?.longitude !== null && w.profiles?.longitude !== undefined && !isNaN(Number(w.profiles.longitude)) && Number(w.profiles.longitude) !== 0
-            ? Number(w.profiles.longitude)
-            : null;
+        const rawLat = w.latitude === null || w.latitude === undefined ? NaN : Number(w.latitude);
+        const rawLon = w.longitude === null || w.longitude === undefined ? NaN : Number(w.longitude);
+        const hasCoordinates = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 &&
+          Number.isFinite(rawLon) && rawLon >= -180 && rawLon <= 180 &&
+          !(rawLat === 0 && rawLon === 0);
+        const lat = hasCoordinates ? rawLat : null;
+        const lon = hasCoordinates ? rawLon : null;
 
         // Genuine coordinates only — distance calculated strictly from verified worker coordinates
         let distanceKm: number | null = null;
@@ -471,7 +411,11 @@ export function WorkersTab({
 
   // Count workers with coordinates for map
   const workersWithCoordsCount = processedWorkers.filter(
-    (w) => w.latitude !== null && w.longitude !== null && !isNaN(Number(w.latitude)) && !isNaN(Number(w.longitude))
+    (w) => w.latitude !== null && w.longitude !== null &&
+      Number.isFinite(Number(w.latitude)) && Number.isFinite(Number(w.longitude)) &&
+      Number(w.latitude) >= -90 && Number(w.latitude) <= 90 &&
+      Number(w.longitude) >= -180 && Number(w.longitude) <= 180 &&
+      !(Number(w.latitude) === 0 && Number(w.longitude) === 0)
   ).length;
 
   return (
@@ -1079,14 +1023,10 @@ export function WorkersTab({
                         </span>
                       )}
 
-                      {(worker.profiles?.village || worker.profiles?.district || worker.profiles?.location) ? (
+                      {worker.preferred_work_location ? (
                         <span className="inline-flex items-center gap-1 text-slate-600 text-xs">
                           <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[180px]">
-                            {worker.profiles?.village
-                              ? `${worker.profiles.village}, ${worker.profiles.district || ''}`
-                              : worker.profiles?.district || worker.profiles?.location}
-                          </span>
+                          <span className="truncate max-w-[180px]">{worker.preferred_work_location}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-slate-400 text-xs italic">

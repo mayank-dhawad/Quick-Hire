@@ -26,10 +26,8 @@ import { VoiceSpeakerButton } from './VoiceSpeakerButton';
 import { getTranslation, normalizeLanguage } from '../lib/translations';
 import { extractErrorMessage } from '../lib/errorHandler';
 import {
-  geocodeAddress,
   searchLocationSuggestions,
   geocodePreferredLocation,
-  resolveLocalityCoordinates,
   type LocationSuggestion
 } from '../lib/geocoding';
 
@@ -50,6 +48,7 @@ interface WorkerProfileRecord {
   pincode?: string | null;
   address_line?: string | null;
   location?: string | null;
+  preferred_work_location?: string | null;
   category?: WorkerCategory | null;
   skills?: string[] | null;
   experience_years?: number | null;
@@ -219,7 +218,7 @@ export function WorkerProfileModal({
       let profile: WorkerProfileRecord | null = null;
       const profileSelectFields = `
         id, full_name, phone_number, email, gender,
-        village, city, district, state, pincode, location,
+        village, city, district, state, pincode, location, preferred_work_location,
         latitude, longitude, geocoded_address,
         category, skills, experience_years, daily_wage,
         account_status, role
@@ -322,79 +321,54 @@ export function WorkerProfileModal({
         if (worker.experience_years) setExperienceYears(String(worker.experience_years));
         if (worker.daily_wage) setDailyWage(String(worker.daily_wage));
         if (worker.experience_description) setExperienceDescription(worker.experience_description);
-        if (worker.preferred_work_location) {
-          const rawLoc = worker.preferred_work_location;
-          setPreferredWorkLocation(rawLoc);
-          const radiusMatch = rawLoc.match(/\(Radius:\s*(\d+)\s*km\)/i) || rawLoc.match(/\((\d+)\s*km\s*radius\)/i);
-          if (radiusMatch) {
-            setPreferredRadiusKm(Number(radiusMatch[1]));
-            setLocationQuery(rawLoc.replace(/\s*\(Radius:\s*\d+\s*km\)/i, '').replace(/\s*\(\d+\s*km\s*radius\)/i, '').trim());
-          } else {
-            setLocationQuery(rawLoc);
-          }
-        } else if (profile?.location) {
-          setLocationQuery(profile.location);
-          setPreferredWorkLocation(profile.location);
-        }
-
-        const validWorkerLat = typeof worker.latitude === 'number' && !isNaN(worker.latitude) && worker.latitude !== 0 ? worker.latitude : null;
-        const validWorkerLon = typeof worker.longitude === 'number' && !isNaN(worker.longitude) && worker.longitude !== 0 ? worker.longitude : null;
-        const validProfLat = typeof profile?.latitude === 'number' && !isNaN(Number(profile?.latitude)) && Number(profile?.latitude) !== 0 ? Number(profile?.latitude) : null;
-        const validProfLon = typeof profile?.longitude === 'number' && !isNaN(Number(profile?.longitude)) && Number(profile?.longitude) !== 0 ? Number(profile?.longitude) : null;
-
-        const resolvedLat = validWorkerLat ?? validProfLat;
-        const resolvedLon = validWorkerLon ?? validProfLon;
-
-        if (resolvedLat !== null && resolvedLon !== null) {
+        const workerPreferred = typeof worker.preferred_work_location === 'string'
+          ? worker.preferred_work_location.trim()
+          : '';
+        const profilePreferred = typeof profile?.preferred_work_location === 'string'
+          ? profile.preferred_work_location.trim()
+          : '';
+        const preferredLocation = workerPreferred || profilePreferred;
+        const stripRadius = (value: string) =>
+          value.replace(/\s*\(Radius:\s*\d+\s*km\)/i, '')
+            .replace(/\s*\(\d+\s*km\s*radius\)/i, '')
+            .trim();
+        setPreferredWorkLocation(preferredLocation);
+        setLocationQuery(stripRadius(preferredLocation));
+        const workerLat = Number(worker.latitude);
+        const workerLon = Number(worker.longitude);
+        const hasWorkerCoordinates = Boolean(workerPreferred) &&
+          worker.latitude !== null && worker.latitude !== undefined &&
+          worker.longitude !== null && worker.longitude !== undefined &&
+          Number.isFinite(workerLat) && workerLat >= -90 && workerLat <= 90 &&
+          Number.isFinite(workerLon) && workerLon >= -180 && workerLon <= 180 &&
+          !(workerLat === 0 && workerLon === 0);
+        if (hasWorkerCoordinates) {
           setGeocodedCoord({
-            latitude: resolvedLat,
-            longitude: resolvedLon,
-            displayName: worker.geocoded_address || profile?.geocoded_address || worker.preferred_work_location || profile?.location || '',
-            isApproximate: Boolean((worker.geocoded_address || profile?.geocoded_address)?.toLowerCase().includes('pin')),
+            latitude: workerLat,
+            longitude: workerLon,
+            displayName: worker.geocoded_address || workerPreferred,
+            isApproximate: Boolean(worker.geocoded_address?.toLowerCase().includes('pin')),
           });
         } else {
-          // Check if existing location text can be resolved via offline locality dictionary
-          const locTarget = worker.preferred_work_location || profile?.location || profile?.city || profile?.district;
-          if (locTarget && locTarget.trim()) {
-            const centroid = resolveLocalityCoordinates(locTarget);
-            if (centroid) {
-              setGeocodedCoord({
-                latitude: centroid.latitude,
-                longitude: centroid.longitude,
-                displayName: centroid.displayName,
-                isApproximate: Boolean(centroid.displayName.toLowerCase().includes('pin')),
-              });
-            }
-          }
+          setGeocodedCoord(null);
         }
       } else if (profile) {
-        if (profile.location) {
-          setLocationQuery(profile.location);
-          setPreferredWorkLocation(profile.location);
-        }
-        const validProfLat = typeof profile.latitude === 'number' && !isNaN(Number(profile.latitude)) && Number(profile.latitude) !== 0 ? Number(profile.latitude) : null;
-        const validProfLon = typeof profile.longitude === 'number' && !isNaN(Number(profile.longitude)) && Number(profile.longitude) !== 0 ? Number(profile.longitude) : null;
-        if (validProfLat !== null && validProfLon !== null) {
-          setGeocodedCoord({
-            latitude: validProfLat,
-            longitude: validProfLon,
-            displayName: profile.geocoded_address || profile.location || '',
-            isApproximate: Boolean(profile.geocoded_address?.toLowerCase().includes('pin')),
-          });
-        } else {
-          const locTarget = profile.location || profile.city || profile.district;
-          if (locTarget && locTarget.trim()) {
-            const centroid = resolveLocalityCoordinates(locTarget);
-            if (centroid) {
-              setGeocodedCoord({
-                latitude: centroid.latitude,
-                longitude: centroid.longitude,
-                displayName: centroid.displayName,
-                isApproximate: Boolean(centroid.displayName.toLowerCase().includes('pin')),
-              });
-            }
-          }
-        }
+        const preferredLocation = typeof profile.preferred_work_location === 'string'
+          ? profile.preferred_work_location.trim()
+          : '';
+        const stripRadius = (value: string) =>
+          value.replace(/\s*\(Radius:\s*\d+\s*km\)/i, '')
+            .replace(/\s*\(\d+\s*km\s*radius\)/i, '')
+            .trim();
+        setPreferredWorkLocation(preferredLocation);
+        setLocationQuery(stripRadius(preferredLocation));
+        setGeocodedCoord(null);
+        setExistingWorkerData(null);
+      } else {
+        setExistingWorkerData(null);
+        setPreferredWorkLocation('');
+        setLocationQuery('');
+        setGeocodedCoord(null);
       }
     } catch (err) {
       console.warn('Profile load notice:', err);
@@ -447,6 +421,7 @@ export function WorkerProfileModal({
   const handleLocationQueryChange = (val: string) => {
     setLocationQuery(val);
     setPreferredWorkLocation(val);
+    setGeocodedCoord(null);
     setGeocodingError(null);
     if (!val.trim() || val.trim().length < 2) {
       setLocationSuggestions([]);
@@ -472,11 +447,6 @@ export function WorkerProfileModal({
       displayName: s.displayName,
       isApproximate: s.isApproximatePincode,
     });
-    if (s.locality || s.city) setVillage(s.locality || s.city || '');
-    if (s.city) setCity(s.city);
-    if (s.district) setDistrict(s.district);
-    if (s.state) setStateName(s.state);
-    if (s.pincode) setPincode(s.pincode);
     setShowLocationSuggestions(false);
     setGeocodingError(null);
   };
@@ -496,16 +466,14 @@ export function WorkerProfileModal({
           isApproximate: res.isApproximatePincode,
         });
         setPreferredWorkLocation(res.displayName);
-        if (res.city && !city) setCity(res.city);
-        if (res.district && !district) setDistrict(res.district);
-        if (res.state && !stateName) setStateName(res.state);
-        if (res.pincode && !pincode) setPincode(res.pincode);
         setShowLocationSuggestions(false);
       } else {
+        setGeocodedCoord(null);
         setGeocodingError(t('geocodingFailedNotice') || 'Could not automatically determine exact coordinates. Please select from suggestions or enter city/district.');
       }
     } catch (err) {
       console.warn('Geocoding error:', err);
+      setGeocodedCoord(null);
       setGeocodingError(t('geocodingFailedNotice') || 'Could not automatically determine exact coordinates. Please select from suggestions or enter city/district.');
     } finally {
       setIsGeocoding(false);
@@ -543,9 +511,13 @@ export function WorkerProfileModal({
       const cleanEmail = email.trim() || existingProfileData?.email || null;
       const cleanGender = gender || existingProfileData?.gender || null;
       const cleanExpDesc = experienceDescription.trim().normalize('NFC') || existingWorkerData?.experience_description || null;
-      const cleanPreferredBase = locationQuery.trim().normalize('NFC') || preferredWorkLocation.trim().normalize('NFC') || existingWorkerData?.preferred_work_location || '';
+      const cleanPreferredBase = (locationQuery.trim() || preferredWorkLocation.trim())
+        .normalize('NFC')
+        .replace(/\s*\(Radius:\s*\d+\s*km\)/i, '')
+        .replace(/\s*\(\d+\s*km\s*radius\)/i, '')
+        .trim();
       const cleanPreferredLoc = cleanPreferredBase
-        ? (cleanPreferredBase.includes('km') ? cleanPreferredBase : `${cleanPreferredBase} (Radius: ${preferredRadiusKm} km)`)
+        ? cleanPreferredBase + ' (Radius: ' + preferredRadiusKm + ' km)'
         : null;
       const cleanWage = Number(dailyWage) || existingProfileData?.daily_wage || 500;
       const cleanYears = Number(experienceYears) || existingProfileData?.experience_years || 1;
@@ -554,7 +526,7 @@ export function WorkerProfileModal({
       const locationParts = [cleanVillage, cleanDistrict, cleanState].filter(Boolean);
       const computedLocation = locationParts.length > 0
         ? locationParts.join(', ')
-        : (cleanPreferredBase || location.trim().normalize('NFC') || existingProfileData?.location || null);
+        : (location.trim().normalize('NFC') || existingProfileData?.location || null);
 
       const parsedSkills = skillsInput
         .split(/[,،、]/)
@@ -565,51 +537,57 @@ export function WorkerProfileModal({
       const isSelf = !isAssisted;
       const targetId = isSelf ? (existingProfileData?.id || user.id) : (assistedWorkerId || existingProfileData?.id || crypto.randomUUID());
 
-      // Asynchronous geocoding for locality coordinates
-      let geoLat: number | null = geocodedCoord?.latitude ?? existingWorkerData?.latitude ?? existingProfileData?.latitude ?? null;
-      let geoLon: number | null = geocodedCoord?.longitude ?? existingWorkerData?.longitude ?? existingProfileData?.longitude ?? null;
-      let geoAddress: string | null = geocodedCoord?.displayName ?? existingWorkerData?.geocoded_address ?? existingProfileData?.geocoded_address ?? null;
-
-      if (!geoLat || !geoLon) {
+      const normalizeWorkLocation = (value: string | null | undefined) =>
+        (value || '')
+          .replace(/\s*\(Radius:\s*\d+\s*km\)/i, '')
+          .replace(/\s*\(\d+\s*km\s*radius\)/i, '')
+          .trim()
+          .toLocaleLowerCase();
+      const sameSavedWorkLocation = Boolean(cleanPreferredBase) &&
+        normalizeWorkLocation(existingWorkerData?.preferred_work_location) === normalizeWorkLocation(cleanPreferredBase);
+      const isValidCoordinatePair = (lat: unknown, lon: unknown): boolean => {
+        if (lat === null || lat === undefined || lon === null || lon === undefined) return false;
+        const latitude = Number(lat);
+        const longitude = Number(lon);
+        return Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
+          Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 &&
+          !(latitude === 0 && longitude === 0);
+      };
+      let geoLat: number | null = isValidCoordinatePair(geocodedCoord?.latitude, geocodedCoord?.longitude)
+        ? Number(geocodedCoord?.latitude)
+        : sameSavedWorkLocation && isValidCoordinatePair(existingWorkerData?.latitude, existingWorkerData?.longitude)
+          ? Number(existingWorkerData?.latitude)
+          : null;
+      let geoLon: number | null = isValidCoordinatePair(geocodedCoord?.latitude, geocodedCoord?.longitude)
+        ? Number(geocodedCoord?.longitude)
+        : sameSavedWorkLocation && isValidCoordinatePair(existingWorkerData?.latitude, existingWorkerData?.longitude)
+          ? Number(existingWorkerData?.longitude)
+          : null;
+      let geoAddress: string | null = geocodedCoord?.displayName ||
+        (sameSavedWorkLocation && geoLat !== null ? existingWorkerData?.geocoded_address || null : null);
+      if (cleanPreferredBase && !isValidCoordinatePair(geoLat, geoLon)) {
         try {
-          const prefTarget = cleanPreferredBase || computedLocation;
-          if (prefTarget) {
-            const prefRes = await geocodePreferredLocation(prefTarget);
-            if (prefRes) {
-              geoLat = prefRes.latitude;
-              geoLon = prefRes.longitude;
-              geoAddress = prefRes.displayName;
-            }
-          }
-          if (!geoLat || !geoLon) {
-            const geoRes = await geocodeAddress({
-              village: cleanVillage,
-              city: cleanCity,
-              district: cleanDistrict,
-              state: cleanState,
-              pincode: cleanPincode,
-              freeform: computedLocation,
-            });
-
-            if (geoRes) {
-              geoLat = geoRes.latitude;
-              geoLon = geoRes.longitude;
-              geoAddress = geoRes.displayName;
-            }
+          const preferredResult = await geocodePreferredLocation(cleanPreferredBase);
+          if (preferredResult && isValidCoordinatePair(preferredResult.latitude, preferredResult.longitude)) {
+            geoLat = preferredResult.latitude;
+            geoLon = preferredResult.longitude;
+            geoAddress = preferredResult.displayName;
+          } else {
+            geoLat = null;
+            geoLon = null;
+            geoAddress = null;
           }
         } catch (geoErr) {
-          console.warn('Notice: Background geocoding bypassed without blocking profile save:', geoErr);
+          console.warn('Preferred work-area geocoding failed:', geoErr);
+          geoLat = null;
+          geoLon = null;
+          geoAddress = null;
         }
       }
-
-      // Explicit coordinate range validation: Latitude [-90..90], Longitude [-180..180]
-      const isValidCoordinate = (lat: unknown, lon: unknown): boolean =>
-        typeof lat === 'number' && !isNaN(lat) && lat >= -90 && lat <= 90 && lat !== 0 &&
-        typeof lon === 'number' && !isNaN(lon) && lon >= -180 && lon <= 180 && lon !== 0;
-
-      if (!isValidCoordinate(geoLat, geoLon)) {
+      if (!cleanPreferredBase) {
         geoLat = null;
         geoLon = null;
+        geoAddress = null;
       }
 
       // 1. Prepare profiles payload
@@ -625,6 +603,7 @@ export function WorkerProfileModal({
         state: cleanState || null,
         pincode: cleanPincode || null,
         location: computedLocation,
+        preferred_work_location: cleanPreferredLoc,
         latitude: geoLat,
         longitude: geoLon,
         geocoded_address: geoAddress,
@@ -716,7 +695,7 @@ export function WorkerProfileModal({
         preferred_work_location: cleanPreferredLoc,
         availability_status: 'available',
         is_available: true,
-        location: computedLocation,
+        location: cleanPreferredBase || null,
         latitude: geoLat,
         longitude: geoLon,
         geocoded_address: geoAddress,
@@ -735,12 +714,12 @@ export function WorkerProfileModal({
           skills: parsedSkills.length > 0 ? parsedSkills : (existingWorkerData?.skills || []),
           experience_years: cleanYears,
           is_available: true,
+          location: cleanPreferredBase || null,
+          preferred_work_location: cleanPreferredLoc,
+          latitude: geoLat,
+          longitude: geoLon,
+          geocoded_address: geoAddress,
         };
-        // If coordinate columns exist and error was not about latitude, retain coordinates
-        if (geoLat !== null && geoLon !== null && !String(workerErr.message).includes('latitude')) {
-          coreWorkerPayload.latitude = geoLat;
-          coreWorkerPayload.longitude = geoLon;
-        }
         const retryWorker = await supabase.from('workers').upsert(coreWorkerPayload);
         workerErr = retryWorker.error;
       }
