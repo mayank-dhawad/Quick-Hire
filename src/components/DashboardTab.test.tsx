@@ -294,19 +294,26 @@ describe('DashboardTab - Worker Ratings & Previously Hired Workers Features', ()
         return {
           select: vi.fn().mockImplementation((cols: string) => {
             selectedColumns.push(cols);
+            const profileResult = {
+              data: {
+                id: 'worker-user-999',
+                full_name: 'Anita Devi',
+                phone_number: '9876543210',
+                role: 'worker',
+                account_status: 'active',
+                location: 'Rampur, Meerut',
+                preferred_work_location: 'Shirur, Pune',
+              },
+              error: null,
+            };
+            const queryChain = {
+              single: vi.fn().mockResolvedValue(profileResult),
+              maybeSingle: vi.fn().mockResolvedValue(profileResult),
+              in: vi.fn().mockResolvedValue({ data: [profileResult.data], error: null }),
+            };
             return {
-              eq: vi.fn().mockReturnValue({
-                single: vi.fn().mockResolvedValue({
-                  data: {
-                    id: 'worker-user-999',
-                    full_name: 'Anita Devi',
-                    phone_number: '9876543210',
-                    role: 'worker',
-                    account_status: 'active',
-                  },
-                  error: null,
-                }),
-              }),
+              eq: vi.fn().mockReturnValue(queryChain),
+              in: vi.fn().mockResolvedValue({ data: [profileResult.data], error: null }),
             };
           }),
         };
@@ -328,14 +335,38 @@ describe('DashboardTab - Worker Ratings & Previously Hired Workers Features', ()
           }),
         };
       }
-      return {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        or: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
-        single: vi.fn().mockResolvedValue({ data: null, error: null }),
-        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
-      };
+      if (table === 'job_records') {
+        const queryChain: Record<string, unknown> = {};
+        queryChain.in = vi.fn().mockReturnValue(queryChain);
+        queryChain.order = vi.fn().mockResolvedValue({
+          data: [
+            {
+              id: 'work-record-1',
+              worker_id: 'worker-user-999',
+              status: 'completed',
+              created_at: '2026-11-10T08:00:00Z',
+              jobs: {
+                id: 'work-job-1',
+                title: 'Paddy Harvesting',
+                category: 'Agriculture',
+                offered_wages: 650,
+                description: 'Harvesting paddy fields',
+                profiles: { full_name: 'Kiran Rao', phone_number: '9000000000' },
+              },
+            },
+          ],
+          error: null,
+        });
+        return { select: vi.fn().mockReturnValue(queryChain) };
+      }
+      const queryChain: Record<string, unknown> = {};
+      queryChain.eq = vi.fn().mockReturnValue(queryChain);
+      queryChain.in = vi.fn().mockReturnValue(queryChain);
+      queryChain.or = vi.fn().mockReturnValue(queryChain);
+      queryChain.order = vi.fn().mockResolvedValue({ data: [], error: null });
+      queryChain.single = vi.fn().mockResolvedValue({ data: null, error: null });
+      queryChain.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+      return { select: vi.fn().mockReturnValue(queryChain) };
     }) as unknown as typeof supabase.from);
 
     render(
@@ -356,8 +387,12 @@ describe('DashboardTab - Worker Ratings & Previously Hired Workers Features', ()
       expect(tablesQueried).toContain('profile_private_details');
     });
     expect(screen.getByText('New')).toBeInTheDocument();
+    expect(tablesQueried).toContain('job_records');
+    await waitFor(() => {
+      expect(screen.getByText('Paddy Harvesting')).toBeInTheDocument();
+    });
 
-    // Ensure profiles query selected safe non-private columns only
+    // Ensure profiles query selected safe non-private columns
     const profilesQuery = selectedColumns.join(' ');
     expect(profilesQuery).not.toContain('bank_name');
     expect(profilesQuery).not.toContain('bank_account_no');
