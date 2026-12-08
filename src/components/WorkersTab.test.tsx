@@ -43,7 +43,7 @@ vi.mock('../lib/geocoding', () => ({
     if (lat2 === 18.8256) return 60.5;
     return 120.0;
   }),
-  getSavedPreferredLocation: vi.fn(() => null),  getSavedPreferredLocation: vi.fn(() => null),
+  getSavedPreferredLocation: vi.fn(() => null),
   savePreferredLocation: vi.fn(),
   getRecentLocations: vi.fn(() => [
     { lat: 18.5204, lon: 73.8567, label: 'Pune', radiusKm: 25 },

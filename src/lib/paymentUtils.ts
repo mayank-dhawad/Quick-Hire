@@ -9,7 +9,6 @@ export interface PaymentRecord {
   payee_id: string;
   payment_for_type: 'worker_wage' | 'machine_rental';
   reference_id: string | null;
-  assignment_id?: string | null;
   amount: number;
   payment_method: 'Net Banking (IMPS/NEFT)' | 'Direct UPI' | 'Cash';
   transaction_ref: string | null;
@@ -23,32 +22,6 @@ export interface PaymentRecord {
   updated_at?: string | null;
   payer_name?: string | null;
   payee_name?: string | null;
-}
-
-export interface AssignmentPaymentLedger {
-  settledAmount: number;
-  pendingVerificationAmount: number;
-  remainingBalance: number;
-}
-
-export function calculateAssignmentPaymentLedger(
-  payments: Array<Pick<PaymentRecord, 'assignment_id' | 'amount' | 'status' | 'verification_status'>>,
-  assignmentId: string | null | undefined,
-  totalPayable: number,
-): AssignmentPaymentLedger {
-  const scoped = assignmentId ? payments.filter((p) => p.assignment_id === assignmentId) : [];
-  const settledAmount = scoped
-    .filter((p) => ['completed', 'paid'].includes(p.status || '') &&
-      ['user_reported', 'verified'].includes(p.verification_status || ''))
-    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-  const pendingVerificationAmount = scoped
-    .filter((p) => p.status === 'submitted' && p.verification_status === 'pending_verification')
-    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-  return {
-    settledAmount,
-    pendingVerificationAmount,
-    remainingBalance: Math.max(0, (Number(totalPayable) || 0) - settledAmount - pendingVerificationAmount),
-  };
 }
 
 /**

@@ -333,7 +333,7 @@ export function WorkersTab({
     // Ordinary locality names are resolved only through the live geocoder.
     // Debounced fallback for address/locality names via geocodeAddress
     const timer = setTimeout(async () => {
-      if (q.length >= 3) {
+      if (q.includes(',') || /\b(district|dist|taluka|village|city|state|road|camp)\b/i.test(q)) {
         const res = await geocodeAddress(q);
         if (res) {
           const targetLoc: PreferredLocation = {
