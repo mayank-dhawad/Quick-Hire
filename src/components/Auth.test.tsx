@@ -86,7 +86,7 @@ describe('QuickHire public landing and authentication entry', () => {
     expect(screen.getByRole('dialog').querySelectorAll('li')).toHaveLength(4);
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'For workers' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'For workers' })).not.toBeInTheDocument());
   });
 
   it('opens a feature guide when a public feature tile is selected', () => {
