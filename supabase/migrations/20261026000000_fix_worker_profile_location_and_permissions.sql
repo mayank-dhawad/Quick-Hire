@@ -77,7 +77,7 @@ BEGIN
     ) THEN
         ALTER TABLE public.workers ADD COLUMN availability_status TEXT;
     END IF;
-END $;
+END $$;
 
 -- Copy legacy preferred-work-area text into the canonical workers column.
 -- Preserve existing worker values and never infer coordinates from profile addresses.
@@ -248,11 +248,11 @@ DROP POLICY IF EXISTS "Workers select policy" ON public.workers;
 DROP POLICY IF EXISTS "workers_select_policy" ON public.workers;
 
 -- Dynamic cleanup of any other permissive SELECT policy on workers
-DO $$
+DO $cleanup_workers$
 DECLARE
-    r RECORD;
+    worker_policy_record RECORD;
 BEGIN
-    FOR r IN (
+    FOR worker_policy_record IN (
         SELECT policyname
         FROM pg_policies
         WHERE schemaname = 'public'
@@ -260,9 +260,10 @@ BEGIN
           AND cmd = 'SELECT'
           AND qual = 'true'
     ) LOOP
-        EXECUTE format('DROP POLICY IF EXISTS %I ON public.workers;', r.policyname);
+        EXECUTE format('DROP POLICY IF EXISTS %I ON public.workers;', worker_policy_record.policyname);
     END LOOP;
-END $$;
+END;
+$cleanup_workers$;
 
 -- 4.6 Workers SELECT policy: self, managed assisted workers, active job employer, or admin
 DROP POLICY IF EXISTS "workers_strict_select_policy" ON public.workers;
