@@ -79,14 +79,28 @@ BEGIN
     END IF;
 END $$;
 
--- Copy legacy preferred-work-area text into the canonical workers column.
--- Preserve existing worker values and never infer coordinates from profile addresses.
-UPDATE public.workers w
-SET preferred_work_location = NULLIF(BTRIM(p.preferred_work_location), '')
-FROM public.profiles p
-WHERE p.id = w.id
-  AND NULLIF(BTRIM(w.preferred_work_location), '') IS NULL
-  AND NULLIF(BTRIM(p.preferred_work_location), '') IS NOT NULL;
+-- Copy legacy preferred-work-area text only when the optional legacy profile
+-- column exists. Never infer coordinates or residential locations.
+DO $copy_preferred_work_location$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'profiles'
+          AND column_name = 'preferred_work_location'
+    ) THEN
+        EXECUTE $copy_sql$
+            UPDATE public.workers w
+            SET preferred_work_location = NULLIF(BTRIM(p.preferred_work_location), '')
+            FROM public.profiles p
+            WHERE p.id = w.id
+              AND NULLIF(BTRIM(w.preferred_work_location), '') IS NULL
+              AND NULLIF(BTRIM(p.preferred_work_location), '') IS NOT NULL
+        $copy_sql$;
+    END IF;
+END;
+$copy_preferred_work_location$;
 
 -- ------------------------------------------------------------------------------
 -- SECTION 2: SAFE, NON-DESTRUCTIVE DATA BACKFILL
