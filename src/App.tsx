@@ -2461,8 +2461,6 @@ export default function App() {
                   <span>{t('tabSafety')}</span>
                 </button>
               </div>
-
-              </div>
               )}
 
               {/* Admin Portal Shortcut in Mobile Drawer */}
