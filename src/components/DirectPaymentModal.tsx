@@ -21,8 +21,8 @@ import {
 import { supabase } from '../lib/supabase';
 import { speakText } from '../lib/speech';
 import { VoiceSpeakerButton } from './VoiceSpeakerButton';
-import { getTranslation } from '../lib/translations';
-import { PaymentRecord, UPI_REGEX } from '../lib/paymentUtils';
+import { getTranslation, formatLocalizedCurrency, formatLocalizedDate } from '../lib/translations';
+import { calculateAssignmentPaymentLedger, PaymentRecord, UPI_REGEX } from '../lib/paymentUtils';
 import { extractErrorMessage } from '../lib/errorHandler';
 
 interface DirectPaymentModalProps {
@@ -89,7 +89,8 @@ export function DirectPaymentModal({
   const [activePaymentId, setActivePaymentId] = useState<string | null>(null);
   const [existingPendingAttempt, setExistingPendingAttempt] = useState<PaymentRecord | null>(null);
   const [totalPreviouslyPaid, setTotalPreviouslyPaid] = useState<number>(0);
-  const [remainingBalance, setRemainingBalance] = useState<number>(defaultAmount || 500);
+  const [pendingVerificationAmount, setPendingVerificationAmount] = useState<number>(0);
+  const [remainingBalance, setRemainingBalance] = useState<number>(Math.max(0, Number(defaultAmount) || 0));
 
   // Cash payment confirmation
   const [cashHandedOver, setCashHandedOver] = useState(false);
@@ -112,7 +113,11 @@ export function DirectPaymentModal({
   useEffect(() => {
     if (!isOpen || !recipientId) return;
 
-    setAmount(String(defaultAmount || 500));
+    const totalPayable = Math.max(0, Number(defaultAmount) || 0);
+    setAmount(String(totalPayable));
+    setTotalPreviouslyPaid(0);
+    setPendingVerificationAmount(0);
+    setRemainingBalance(totalPayable);
     setStep('confirm');
     setUtrNumber('');
     setErrorMsg('');
@@ -152,35 +157,35 @@ export function DirectPaymentModal({
           setRecipientBank(null);
         }
 
-        // 2. Check for duplicate/existing pending payment attempt and multi-payment ledger
-        if (currentUser) {
+        // Scope all wage payments to the worker assignment, not the parent job.
+        if (paymentForType === 'worker_wage' && !assignmentId) {
+          setTotalPreviouslyPaid(0);
+          setPendingVerificationAmount(0);
+          setRemainingBalance(totalPayable);
+          setErrorMsg(t('validAssignmentReference'));
+          return;
+        }
+        if (currentUser && paymentForType === 'worker_wage' && assignmentId) {
           const { data: existingData } = await supabase
             .from('payments')
             .select('*')
             .eq('payer_id', currentUser.id)
             .eq('payee_id', recipientId)
+            .eq('assignment_id', assignmentId)
             .order('created_at', { ascending: false });
 
-          if (existingData && existingData.length > 0) {
-            const pending = existingData.find(p => ['created', 'pending', 'submitted'].includes(p.status || ''));
-            if (pending && (!referenceId || pending.reference_id === referenceId)) {
-              setExistingPendingAttempt(pending as unknown as PaymentRecord);
-              setActiveAttemptRef(pending.payment_reference || '');
-              setActivePaymentId(pending.id);
-            }
+          const assignmentPayments = (existingData || []) as unknown as PaymentRecord[];
+          const pending = assignmentPayments.find((payment) =>
+            payment.assignment_id === assignmentId &&
+            ['created', 'pending', 'submitted'].includes(payment.status || ''),
+          );
+          if (pending) setExistingPendingAttempt(pending);
 
-            // Compute ledger for this job reference
-            const matchingJobPays = referenceId
-              ? existingData.filter(p => p.reference_id === referenceId && ['completed', 'paid', 'submitted'].includes(p.status || ''))
-              : [];
-            const paidSum = matchingJobPays.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
-            const remBal = Math.max(0, (defaultAmount || 500) - paidSum);
-            setTotalPreviouslyPaid(paidSum);
-            setRemainingBalance(remBal);
-            if (remBal > 0) {
-              setAmount(String(remBal));
-            }
-          }
+          const ledger = calculateAssignmentPaymentLedger(assignmentPayments, assignmentId, totalPayable);
+          setTotalPreviouslyPaid(ledger.settledAmount);
+          setPendingVerificationAmount(ledger.pendingVerificationAmount);
+          setRemainingBalance(ledger.remainingBalance);
+          setAmount(String(ledger.remainingBalance));
         }
       } catch (err) {
         console.warn('Recipient details fetch warning:', err);
@@ -190,7 +195,7 @@ export function DirectPaymentModal({
     };
 
     fetchRecipientBankAndAttempts();
-  }, [isOpen, recipientId, currentUser, referenceId, jobId, defaultAmount]);
+  }, [isOpen, recipientId, currentUser, referenceId, jobId, assignmentId, paymentForType, defaultAmount, t]);
 
   if (!isOpen) return null;
 
@@ -212,7 +217,8 @@ export function DirectPaymentModal({
 
   const getJobPaymentDescription = () => {
     if (paymentForType === 'worker_wage') {
-      return `QuickHire Wage ${referenceId ? referenceId.slice(0, 8) : ''}`.trim();
+      const effectiveJobId = jobId || referenceId;
+      return ('QuickHire Wage ' + (effectiveJobId ? effectiveJobId.slice(0, 8) : '')).trim();
     }
     return `QuickHire Rental ${referenceId ? referenceId.slice(0, 8) : ''}`.trim();
   };
@@ -226,37 +232,37 @@ export function DirectPaymentModal({
     }
 
     if (paymentForType === 'machine_rental') {
-      setErrorMsg('Machine rental payments via in-app direct settlements are temporarily disabled pending booking contract verification.');
+      setErrorMsg(t('machineRentalDisabled'));
       return;
     }
 
     const effectiveJobId = jobId || referenceId || null;
     if (!effectiveJobId) {
-      setErrorMsg('A valid job reference is required to record wage payments.');
+      setErrorMsg(t('validJobReference'));
       return;
     }
 
     if (!assignmentId) {
-      setErrorMsg('A valid worker assignment reference (job_records.id) is required to record wage payments.');
+      setErrorMsg(t('validAssignmentReference'));
       return;
     }
 
     if (!recipientId) {
-      setErrorMsg('Recipient information is missing.');
+      setErrorMsg(t('recipientMissing'));
       return;
     }
 
     const parsedAmount = Number(amount);
     if (!parsedAmount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMsg('Please enter a valid cash amount.');
+      setErrorMsg(t('validPaymentAmount').replace('{amount}', formatLocalizedCurrency(1, currentLang)));
       return;
     }
     if (remainingBalance > 0 && parsedAmount > remainingBalance) {
-      setErrorMsg(`Payment amount (₹${parsedAmount}) cannot exceed remaining balance (₹${remainingBalance}).`);
+      setErrorMsg(t('paymentAmountExceedsRemaining').replace('{amount}', formatLocalizedCurrency(parsedAmount, currentLang)).replace('{balance}', formatLocalizedCurrency(remainingBalance, currentLang)));
       return;
     }
-    if (remainingBalance <= 0 && totalPreviouslyPaid > 0) {
-      setErrorMsg('This assignment is already fully paid.');
+    if (remainingBalance <= 0) {
+      setErrorMsg(t('assignmentFullyPaid'));
       return;
     }
 
@@ -311,6 +317,7 @@ export function DirectPaymentModal({
         payee_id: recipientId,
         payment_for_type: 'worker_wage',
         reference_id: effectiveJobId,
+        assignment_id: assignmentId,
         amount: parsedAmount,
         payment_method: 'Cash',
         payment_reference: attemptRef,
@@ -345,23 +352,23 @@ export function DirectPaymentModal({
     }
 
     if (paymentForType === 'machine_rental') {
-      setErrorMsg('Machine rental payments via in-app direct settlements are temporarily disabled pending booking contract verification.');
+      setErrorMsg(t('machineRentalDisabled'));
       return;
     }
 
     const effectiveJobId = jobId || referenceId || null;
     if (!effectiveJobId) {
-      setErrorMsg('A valid job reference is required to initiate wage payments.');
+      setErrorMsg(t('validJobReference'));
       return;
     }
 
     if (!assignmentId) {
-      setErrorMsg('A valid worker assignment reference (job_records.id) is required to initiate wage payments.');
+      setErrorMsg(t('validAssignmentReference'));
       return;
     }
 
     if (!recipientId) {
-      setErrorMsg('Recipient information is missing.');
+      setErrorMsg(t('recipientMissing'));
       return;
     }
 
@@ -373,16 +380,16 @@ export function DirectPaymentModal({
 
     const parsedAmount = Number(amount);
     if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMsg('Please enter a valid payment amount (minimum ₹1).');
+      setErrorMsg(t('validPaymentAmount').replace('{amount}', formatLocalizedCurrency(1, currentLang)));
       return;
     }
 
     if (remainingBalance > 0 && parsedAmount > remainingBalance) {
-      setErrorMsg(`Payment amount (₹${parsedAmount}) cannot exceed remaining balance (₹${remainingBalance}).`);
+      setErrorMsg(t('paymentAmountExceedsRemaining').replace('{amount}', formatLocalizedCurrency(parsedAmount, currentLang)).replace('{balance}', formatLocalizedCurrency(remainingBalance, currentLang)));
       return;
     }
-    if (remainingBalance <= 0 && totalPreviouslyPaid > 0) {
-      setErrorMsg('This assignment is already fully paid.');
+    if (remainingBalance <= 0) {
+      setErrorMsg(t('assignmentFullyPaid'));
       return;
     }
 
@@ -427,40 +434,48 @@ export function DirectPaymentModal({
     }
 
     if (paymentForType === 'machine_rental') {
-      setErrorMsg('Machine rental payments via in-app direct settlements are temporarily disabled pending booking contract verification.');
+      setErrorMsg(t('machineRentalDisabled'));
       return;
     }
 
     const effectiveJobId = jobId || referenceId || null;
     if (!effectiveJobId) {
-      setErrorMsg('A valid job reference is required to record wage payments.');
+      setErrorMsg(t('validJobReference'));
       return;
     }
 
     if (!assignmentId) {
-      setErrorMsg('A valid worker assignment reference (job_records.id) is required to record wage payments.');
+      setErrorMsg(t('validAssignmentReference'));
       return;
     }
 
     if (!recipientId) {
-      setErrorMsg('Recipient information is missing.');
+      setErrorMsg(t('recipientMissing'));
       return;
     }
 
     const cleanUtr = utrNumber.trim();
     if (!cleanUtr) {
-      setErrorMsg('Please enter the 12-digit UPI Reference / UTR Number from your payment receipt.');
+      setErrorMsg(t('submitUtrPrompt'));
       return;
     }
 
     if (cleanUtr.length < 6) {
-      setErrorMsg('UPI Reference / UTR number is usually 12 digits. Please check your payment receipt.');
+      setErrorMsg(t('utrFormatReminder'));
       return;
     }
 
     const parsedAmount = Number(amount);
     if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMsg('Please enter a valid payment amount (minimum ₹1).');
+      setErrorMsg(t('validPaymentAmount').replace('{amount}', formatLocalizedCurrency(1, currentLang)));
+      return;
+    }
+    if (remainingBalance <= 0) {
+      setErrorMsg(t('assignmentFullyPaid'));
+      return;
+    }
+    if (parsedAmount > remainingBalance) {
+      setErrorMsg(t('paymentAmountExceedsRemaining').replace('{amount}', formatLocalizedCurrency(parsedAmount, currentLang)).replace('{balance}', formatLocalizedCurrency(remainingBalance, currentLang)));
       return;
     }
 
@@ -514,6 +529,7 @@ export function DirectPaymentModal({
         payee_id: recipientId,
         payment_for_type: 'worker_wage',
         reference_id: effectiveJobId,
+        assignment_id: assignmentId,
         amount: parsedAmount,
         payment_method: paymentMethod,
         payment_reference: attemptRef,
@@ -623,7 +639,7 @@ export function DirectPaymentModal({
                 <span>{t('duplicatePaymentWarning')}</span>
               </div>
               <p className="text-[11px] text-amber-800">
-                A previous payment attempt (Ref: <strong className="font-mono">{existingPendingAttempt.payment_reference || existingPendingAttempt.id.slice(0, 8)}</strong>) for ₹{existingPendingAttempt.amount} was initiated on {new Date(existingPendingAttempt.created_at || '').toLocaleDateString()}. Status: <em>{existingPendingAttempt.status}</em>.
+                {t('previousPaymentAttempt').replace('{reference}', String(existingPendingAttempt.payment_reference ?? existingPendingAttempt.id.slice(0, 8))).replace('{amount}', formatLocalizedCurrency(existingPendingAttempt.amount, currentLang)).replace('{date}', formatLocalizedDate(existingPendingAttempt.created_at, currentLang)).replace('{status}', String(existingPendingAttempt.status ?? ''))}
               </p>
               <button
                 type="button"
@@ -647,9 +663,9 @@ export function DirectPaymentModal({
                   {paymentForType === 'worker_wage' ? 'Worker' : 'Machine Owner'}
                 </span>
               </div>
-              {referenceId && (
+              {(jobId || referenceId) && (
                 <span className="text-[10px] font-mono text-slate-400 block">
-                  Job Ref: {referenceId.slice(0, 12)}
+                  Job Ref: {(jobId || referenceId)!.slice(0, 12)}
                 </span>
               )}
             </div>
@@ -665,7 +681,7 @@ export function DirectPaymentModal({
                 </a>
               )}
               <div className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold whitespace-nowrap">
-                ₹{amount}
+                {formatLocalizedCurrency(amount, currentLang)}
               </div>
             </div>
           </div>
@@ -675,7 +691,7 @@ export function DirectPaymentModal({
             <div className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2">
               <div className="flex items-center gap-2 font-bold text-amber-950">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Machine Rental Direct Payments Temporarily Disabled</span>
+                <span>{t('machineRentalDisabledTitle')}</span>
               </div>
               <p className="text-[11px] text-amber-800 leading-relaxed">
                 Machinery rental payments via in-app direct settlements are temporarily disabled pending rental booking contract verification. Please arrange rental settlement directly with the equipment owner.
@@ -758,19 +774,23 @@ export function DirectPaymentModal({
               </div>
 
               {/* MULTI-PAYMENT LEDGER BREAKDOWN (Requirement G) */}
-              {totalPreviouslyPaid > 0 && (
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+              {(totalPreviouslyPaid > 0 || pendingVerificationAmount > 0) && (
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Total Agreed</span>
-                    <span className="font-bold text-slate-800">₹{defaultAmount}</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block" >{t('totalAgreed')}</span>
+                    <span className="font-bold text-slate-800">{formatLocalizedCurrency(defaultAmount, currentLang)}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-emerald-600 font-bold uppercase block">Paid So Far</span>
-                    <span className="font-bold text-emerald-700">₹{totalPreviouslyPaid}</span>
+                    <span className="text-[10px] text-emerald-600 font-bold uppercase block" >{t('paidSoFar')}</span>
+                    <span className="font-bold text-emerald-700">{formatLocalizedCurrency(totalPreviouslyPaid, currentLang)}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-amber-600 font-bold uppercase block">Remaining Balance</span>
-                    <span className="font-black text-amber-800">₹{remainingBalance}</span>
+                    <span className="text-[10px] text-amber-600 font-bold uppercase block">{t('statusSubmitted')}</span>
+                    <span className="font-bold text-amber-700">{formatLocalizedCurrency(pendingVerificationAmount, currentLang)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-amber-600 font-bold uppercase block">{t('remainingBalance')}</span>
+                    <span className="font-black text-amber-800">{formatLocalizedCurrency(remainingBalance, currentLang)}</span>
                   </div>
                 </div>
               )}
@@ -786,8 +806,8 @@ export function DirectPaymentModal({
                       <VoiceSpeakerButton
                         text={
                           hasValidUpi
-                            ? `Recipient UPI ID is ${cleanUpiId}. Amount is ₹${amount}. Tap Proceed to open your UPI payment app.`
-                            : 'Worker has not added a UPI ID yet.'
+                            ? `Recipient UPI ID is ${cleanUpiId}. Amount is ${formatLocalizedCurrency(amount, currentLang)}. Tap Proceed to open your UPI payment app.`
+                            : t('workerUpiNotAdded')
                         }
                         lang={currentLang}
                         label="Listen to UPI details"
@@ -813,7 +833,7 @@ export function DirectPaymentModal({
                     {/* AMOUNT CONFIRMATION INPUT */}
                     <div className="space-y-1.5 bg-white p-4 rounded-xl border border-emerald-200">
                       <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
-                        Agreed Payment Amount (₹ INR) *
+                        {t('agreedPaymentAmountLabel')}
                       </label>
                       <div className="relative">
                         <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-extrabold text-slate-400">
@@ -845,12 +865,12 @@ export function DirectPaymentModal({
                         {isLaunchingIntent ? (
                           <>
                             <RefreshCw className="w-4 h-4 animate-spin" />
-                            <span>Launching UPI Intent...</span>
+                            <span>{t('launchingUpiIntent')}</span>
                           </>
                         ) : (
                           <>
                             <QrCode className="w-5 h-5" />
-                            <span>{t('proceedToUpiBtn')} (₹{amount})</span>
+                            <span>{t('proceedToUpiBtn')} ({formatLocalizedCurrency(amount, currentLang)})</span>
                             <ArrowRight className="w-4 h-4 ml-1" />
                           </>
                         )}
@@ -890,7 +910,7 @@ export function DirectPaymentModal({
 
                     <div className="space-y-1.5 bg-white p-4 rounded-xl border border-amber-200">
                       <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
-                        Cash Amount Handed Over (₹ INR) *
+                        {t('cashAmountHandedOverLabel')}
                       </label>
                       <div className="relative">
                         <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-extrabold text-slate-400">
@@ -927,14 +947,14 @@ export function DirectPaymentModal({
                       className="w-full py-4 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-600/30 transition-all hover:scale-[1.01] disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="w-5 h-5" />
-                      <span>{isRecordingCash ? 'Recording Cash Settlement...' : `${t('recordCashBtn')} (₹${amount})`}</span>
+                      <span>{isRecordingCash ? t('recordingCashSettlement') : `${t('recordCashBtn')} (${formatLocalizedCurrency(amount, currentLang)})`}</span>
                     </button>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-[11px] leading-relaxed flex items-start gap-2">
                     <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                     <span>
-                      <strong>Notice:</strong> Cash settlements are recorded directly in QuickHire's permanent ledger as user-reported transactions. Both parties can view and print receipts immediately.
+                      <strong>{t('notice')}:</strong> Cash settlements are recorded directly in QuickHire's permanent ledger as user-reported transactions. Both parties can view and print receipts immediately.
                     </span>
                   </div>
                 </div>
@@ -1039,7 +1059,7 @@ export function DirectPaymentModal({
                     }}
                     className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span>Transferred via Net Banking? Submit UTR Reference →</span>
+                    <span>{t('transferredViaNetBanking')} →</span>
                   </button>
                 </div>
               )}
@@ -1069,7 +1089,7 @@ export function DirectPaymentModal({
                     className="text-xs font-bold text-emerald-800 underline hover:text-emerald-950 flex items-center gap-1 cursor-pointer"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    <span>Re-open UPI App</span>
+                    <span>{t('reopenUpiApp')}</span>
                   </button>
                   <span className="text-emerald-400">•</span>
                   <button
@@ -1097,7 +1117,7 @@ export function DirectPaymentModal({
                     />
                   </div>
                   <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
-                    Pay exactly ₹{amount} to <strong className="font-mono text-slate-900">{cleanUpiId}</strong>
+                    {t('payExactly').replace('{amount}', formatLocalizedCurrency(amount, currentLang))} <strong className="font-mono text-slate-900">{cleanUpiId}</strong>
                   </p>
                 </div>
               )}
@@ -1112,7 +1132,7 @@ export function DirectPaymentModal({
                 </div>
 
                 <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
-                  <strong>Important:</strong> QuickHire does not mark payments as paid merely because you returned to the site. Please enter your 12-digit UPI Reference / UTR Number from your UPI app receipt to submit the payment for verification.
+                  {t('unverifiedPaymentDisclaimer')} {t('submitUtrPrompt')}
                 </div>
 
                 {errorMsg && (
@@ -1128,7 +1148,7 @@ export function DirectPaymentModal({
                     className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-bold flex items-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>Reference submitted! Payment logged as Submitted (Awaiting Verification).</span>
+                    <span>{t('referenceSubmittedNotice')}</span>
                   </motion.div>
                 )}
 

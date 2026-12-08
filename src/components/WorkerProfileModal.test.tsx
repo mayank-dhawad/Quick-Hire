@@ -8,6 +8,9 @@ import type { User } from '@supabase/supabase-js';
 vi.mock('../lib/speech', () => ({
   speakText: vi.fn(),
   stopSpeech: vi.fn(),
+  stopSpeaking: vi.fn(),
+  getVoiceAssistanceEnabled: vi.fn(() => true),
+  subscribeToVoiceAssistance: vi.fn(() => () => {}),
   subscribeToSpeech: vi.fn(() => () => {}),
   normalizeLanguage: vi.fn((l: string) => l),
   getVoiceGuidance: vi.fn(() => 'Mock voice guidance'),
@@ -82,7 +85,6 @@ vi.mock('../lib/geocoding', () => ({
       isApproximatePincode: false,
     };
   }),
-  resolveLocalityCoordinates: vi.fn(() => null),
 }));
 
 describe('WorkerProfileModal Component - Schema Resiliency & Profile Management', () => {
@@ -205,7 +207,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     expect(screen.queryByText('Pooja Sharma')).not.toBeInTheDocument();
   });
 
-  it('gracefully handles missing location column by omitting location on upsert retry', async () => {
+  it('saves profile-only fields to profiles and only supported fields to workers', async () => {
     const upsertProfilesCalls: Record<string, unknown>[] = [];
     const upsertWorkersCalls: Record<string, unknown>[] = [];
 
@@ -217,14 +219,6 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
           maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
           upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
             upsertProfilesCalls.push(payload);
-            // First call has 'location', simulate DB error 42703
-            if ('location' in payload && payload.location !== undefined) {
-              return Promise.resolve({
-                data: null,
-                error: { code: '42703', message: 'column profiles.location does not exist' },
-              });
-            }
-            // Fallback retry without location succeeds!
             return Promise.resolve({ data: payload, error: null });
           }),
         };
@@ -236,13 +230,6 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
           maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
           upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
             upsertWorkersCalls.push(payload);
-            // Simulate missing daily_wage or location column on workers table
-            if ('daily_wage' in payload || 'location' in payload) {
-              return Promise.resolve({
-                data: null,
-                error: { code: '42703', message: 'column workers.location does not exist' },
-              });
-            }
             return Promise.resolve({ data: payload, error: null });
           }),
         };
@@ -296,20 +283,22 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
       expect(mockSaved).toHaveBeenCalled();
     });
 
-    // Verify first attempt sent location, but second attempt gracefully stripped it
-    expect(upsertProfilesCalls.length).toBe(2);
+    expect(upsertProfilesCalls.length).toBe(1);
+    expect(upsertProfilesCalls[0].full_name).toBe('Suresh Kumar');
     expect(upsertProfilesCalls[0]).toHaveProperty('location');
-    expect(upsertProfilesCalls[1]).not.toHaveProperty('location');
-    // Structured address was preserved!
-    expect(upsertProfilesCalls[1].village).toBe('Rampur');
-    expect(upsertProfilesCalls[1].district).toBe('Meerut');
-    expect(upsertProfilesCalls[1].state).toBe('Uttar Pradesh');
+    expect(upsertProfilesCalls[0]).toHaveProperty('preferred_work_location');
+    expect(upsertProfilesCalls[0]).toHaveProperty('experience_description');
+    expect(upsertProfilesCalls[0].village).toBe('Rampur');
+    expect(upsertProfilesCalls[0].district).toBe('Meerut');
+    expect(upsertProfilesCalls[0].state).toBe('Uttar Pradesh');
 
-    // Verify workers retry omitted daily_wage and location
-    expect(upsertWorkersCalls.length).toBe(2);
-    expect(upsertWorkersCalls[1]).not.toHaveProperty('location');
-    expect(upsertWorkersCalls[1]).not.toHaveProperty('daily_wage');
-    expect(upsertWorkersCalls[1].category).toBe('Agriculture');
+    expect(upsertWorkersCalls.length).toBe(1);
+    expect(upsertWorkersCalls[0]).toHaveProperty('location');
+    expect(upsertWorkersCalls[0]).not.toHaveProperty('preferred_work_location');
+    expect(upsertWorkersCalls[0]).not.toHaveProperty('daily_wage');
+    expect(upsertWorkersCalls[0]).not.toHaveProperty('experience_description');
+    expect(upsertWorkersCalls[0]).not.toHaveProperty('availability_status');
+    expect(upsertWorkersCalls[0].category).toBe('Agriculture');
   });
 
   it('updates existing profile targetId without generating duplicate records', async () => {
@@ -852,7 +841,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     expect(upsertWorkersCalls.length).toBeGreaterThan(0);
     expect(upsertWorkersCalls[0].latitude).toBe(18.8256);
     expect(upsertWorkersCalls[0].longitude).toBe(74.3789);
-    expect(upsertWorkersCalls[0].preferred_work_location).toContain('15 km');
+    expect(upsertProfilesCalls[0].preferred_work_location).toContain('15 km');
   });
 
   it('displays coordinates and preferred working location in read-only profile view', async () => {
@@ -884,7 +873,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
               id: 'worker-uuid-123',
               latitude: 18.8256,
               longitude: 74.3789,
-              preferred_work_location: 'Shirur, Pune (Radius: 25 km)',
+              geocoded_address: 'Shirur, Pune, Maharashtra, India',
             },
             error: null,
           }),

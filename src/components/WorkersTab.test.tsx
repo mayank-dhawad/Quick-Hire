@@ -9,6 +9,9 @@ import { supabase } from '../lib/supabase';
 // Mock speech and translations
 vi.mock('../lib/speech', () => ({
   speakText: vi.fn(),
+  stopSpeaking: vi.fn(),
+  getVoiceAssistanceEnabled: vi.fn(() => true),
+  subscribeToVoiceAssistance: vi.fn(() => () => {}),
   getVoiceGuidance: vi.fn(() => 'voice instructions'),
   getWorkerSpeechText: vi.fn(() => 'worker details'),
   subscribeToSpeech: vi.fn(() => () => {}),
@@ -39,19 +42,6 @@ vi.mock('../lib/geocoding', () => ({
     if (lat2 === 18.5204) return 0.0;
     if (lat2 === 18.8256) return 60.5;
     return 120.0;
-  }),
-  resolveLocalityCoordinates: vi.fn((input: unknown) => {
-    const str = typeof input === 'string' ? input : '';
-    if (str.toLowerCase().includes('nagpur')) {
-      return { latitude: 21.1458, longitude: 79.0882, displayName: 'Nagpur, Maharashtra' };
-    }
-    if (str.toLowerCase().includes('shirur')) {
-      return { latitude: 18.8256, longitude: 74.3789, displayName: 'Shirur, Pune, Maharashtra' };
-    }
-    if (str.toLowerCase().includes('pune')) {
-      return { latitude: 18.5204, longitude: 73.8567, displayName: 'Pune, Maharashtra' };
-    }
-    return null;
   }),
   getSavedPreferredLocation: vi.fn(() => null),
   savePreferredLocation: vi.fn(),
@@ -176,6 +166,8 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         phone_number: '9876543212',
         is_assisted_profile: false,
         village: 'Remote Village',
+        latitude: 18.8256,
+        longitude: 74.3789,
       },
     },
   ];
@@ -196,7 +188,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         user={mockUser}
         onRequireLogin={vi.fn()}
         onRegisterSkillProfile={vi.fn()}
-        onOpenDirectPayment={vi.fn()}
         onOpenWorkerDiscovery={vi.fn()}
       />
     );
@@ -220,7 +211,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         user={mockUser}
         onRequireLogin={vi.fn()}
         onRegisterSkillProfile={vi.fn()}
-        onOpenDirectPayment={vi.fn()}
         onOpenWorkerDiscovery={vi.fn()}
       />
     );
@@ -249,7 +239,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         user={mockUser}
         onRequireLogin={vi.fn()}
         onRegisterSkillProfile={vi.fn()}
-        onOpenDirectPayment={vi.fn()}
         onOpenWorkerDiscovery={vi.fn()}
       />
     );
@@ -284,7 +273,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         user={mockUser}
         onRequireLogin={vi.fn()}
         onRegisterSkillProfile={vi.fn()}
-        onOpenDirectPayment={vi.fn()}
         onOpenWorkerDiscovery={vi.fn()}
       />
     );
@@ -325,7 +313,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         user={mockUser}
         onRequireLogin={vi.fn()}
         onRegisterSkillProfile={vi.fn()}
-        onOpenDirectPayment={vi.fn()}
         onOpenWorkerDiscovery={vi.fn()}
       />
     );
@@ -353,7 +340,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         user={mockUser}
         onRequireLogin={vi.fn()}
         onRegisterSkillProfile={vi.fn()}
-        onOpenDirectPayment={vi.fn()}
         onOpenWorkerDiscovery={vi.fn()}
         onRefreshWorkers={mockRefresh}
       />
@@ -366,23 +352,24 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
   });
 
   describe('Map and Directory Synchronization & Geocoding Persistence', () => {
-    it('automatically moves map center to searched city (Nagpur) when search query contains Nagpur', async () => {
+    it('moves map center after an explicit nearby-location search', async () => {
       render(
         <WorkersTab
           workersLoading={false}
           selectedCategory="All"
           onSelectCategory={vi.fn()}
-          searchQuery="Nagpur, Maharashtra"
+          searchQuery=""
           onSearchQueryChange={vi.fn()}
           filteredWorkers={mockWorkers}
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
-
+      const locationInput = screen.getByPlaceholderText(/Enter village, town, or district/i);
+      fireEvent.change(locationInput, { target: { value: 'Nagpur, Maharashtra' } });
+      fireEvent.click(screen.getByRole('button', { name: /find nearby/i }));
       await waitFor(() => {
         expect(screen.getByTestId('mock-workers-map')).toBeInTheDocument();
         expect(screen.getByTestId('map-center-coords')).toHaveTextContent('21.1458,79.0882');
@@ -390,45 +377,32 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
       });
     });
 
-    it('updates map center from Nagpur to Pune when search query changes', async () => {
-      const { rerender } = render(
+    it('updates map center after a second explicit location search', async () => {
+      render(
         <WorkersTab
           workersLoading={false}
           selectedCategory="All"
           onSelectCategory={vi.fn()}
-          searchQuery="Nagpur, Maharashtra"
+          searchQuery=""
           onSearchQueryChange={vi.fn()}
           filteredWorkers={mockWorkers}
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
-
+      const locationInput = screen.getByPlaceholderText(/Enter village, town, or district/i);
+      fireEvent.change(locationInput, { target: { value: 'Nagpur, Maharashtra' } });
+      fireEvent.click(screen.getByRole('button', { name: /find nearby/i }));
       await waitFor(() => {
         expect(screen.getByTestId('map-center-coords')).toHaveTextContent('21.1458,79.0882');
       });
-
-      rerender(
-        <WorkersTab
-          workersLoading={false}
-          selectedCategory="All"
-          onSelectCategory={vi.fn()}
-          searchQuery="Pune, Maharashtra"
-          onSearchQueryChange={vi.fn()}
-          filteredWorkers={mockWorkers}
-          user={mockUser}
-          onRequireLogin={vi.fn()}
-          onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
-          onOpenWorkerDiscovery={vi.fn()}
-        />
-      );
-
+      fireEvent.change(locationInput, { target: { value: 'Pune, Maharashtra' } });
+      fireEvent.click(screen.getByRole('button', { name: /find nearby/i }));
       await waitFor(() => {
         expect(screen.getByTestId('map-center-coords')).toHaveTextContent('18.5204,73.8567');
+        expect(screen.getByTestId('map-center-label')).toHaveTextContent('Pune, Maharashtra');
       });
     });
 
@@ -444,11 +418,11 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
 
+      expect(screen.getByText('4.9')).toBeInTheDocument();
       // Directory summary bar shows total workers found
       expect(screen.getByText('3 workers found')).toBeInTheDocument();
       // Status displays plotted on map count
@@ -464,7 +438,7 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           category: 'Agriculture',
           skills: ['Harvesting'],
           experience_years: 4,
-          average_rating: 4.8,
+          average_rating: null,
           is_available: true,
           latitude: null, // missing coords
           longitude: null,
@@ -491,10 +465,11 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
+
+      expect(screen.getByText('New')).toBeInTheDocument();
 
       // Worker should strictly remain visible in directory
       expect(screen.getByText('Rohit Garad')).toBeInTheDocument();
@@ -545,7 +520,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
@@ -574,7 +548,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
@@ -604,7 +577,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
@@ -613,6 +585,9 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
       const locInput = screen.getByPlaceholderText(/Enter village, town, or district/i);
       fireEvent.change(locInput, { target: { value: 'Pune' } });
       fireEvent.click(screen.getByText('Find Nearby'));
+      await waitFor(() => {
+        expect(screen.getByTestId('map-center-coords')).toHaveTextContent('18.5204,73.8567');
+      });
 
       // Click Custom radius button
       const customBtn = screen.getByRole('button', { name: 'Custom' });
@@ -625,15 +600,19 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
       fireEvent.change(customInput, { target: { value: '70' } });
 
       // Both Dnyaneshwar (0 km) and Santosh (60.5 km) should be within 70 km
-      expect(screen.getByText('Dnyaneshwar Shinde')).toBeInTheDocument();
-      expect(screen.getByText('Santosh Gaikwad')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByText('Dnyaneshwar Shinde')).toBeInTheDocument();
+        expect(screen.getByText('Santosh Gaikwad')).toBeInTheDocument();
+      });
 
       // Change radius down to 10 km
       fireEvent.change(customInput, { target: { value: '10' } });
 
       // Only Dnyaneshwar (0 km) should be within 10 km
-      expect(screen.getByText('Dnyaneshwar Shinde')).toBeInTheDocument();
-      expect(screen.queryByText('Santosh Gaikwad')).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByText('Dnyaneshwar Shinde')).toBeInTheDocument();
+        expect(screen.queryByText('Santosh Gaikwad')).not.toBeInTheDocument();
+      });
     });
 
     it('keeps worker in directory without plotting if geocoding fails completely', async () => {
@@ -668,7 +647,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
@@ -696,7 +674,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={null}
           onRequireLogin={onRequireLogin}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
@@ -726,7 +703,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
@@ -761,7 +737,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
@@ -802,7 +777,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );
@@ -847,7 +821,6 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
           user={mockUser}
           onRequireLogin={vi.fn()}
           onRegisterSkillProfile={vi.fn()}
-          onOpenDirectPayment={vi.fn()}
           onOpenWorkerDiscovery={vi.fn()}
         />
       );

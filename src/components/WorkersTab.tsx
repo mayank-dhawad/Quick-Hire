@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Award,
   Phone,
-  Landmark,
   Sparkles,
   MapPin,
   IndianRupee,
@@ -31,7 +30,6 @@ import { WorkersMapView } from './WorkersMapView';
 import {
   geocodeAddress,
   calculateHaversineDistanceKm,
-  resolveLocalityCoordinates,
   getSavedPreferredLocation,
   savePreferredLocation,
   getRecentLocations,
@@ -40,7 +38,7 @@ import {
 } from '../lib/geocoding';
 import { VoiceSpeakerButton } from './VoiceSpeakerButton';
 import { speakText, getVoiceGuidance } from '../lib/speech';
-import { getTranslation, getSuggestedSkillTags } from '../lib/translations';
+import { getTranslation, getSuggestedSkillTags, formatLocalizedCurrency, formatLocalizedNumber } from '../lib/translations';
 import { PostCallDirectHireModal, DirectHireWorkerInfo } from './PostCallDirectHireModal';
 import { getIndianTelUri } from '../lib/phone';
 
@@ -55,7 +53,6 @@ interface WorkersTabProps {
   user: User | null;
   onRequireLogin: () => void;
   onRegisterSkillProfile: () => void;
-  onOpenDirectPayment: (recipientId: string, recipientName: string, recipientPhone?: string | null) => void;
   onOpenWorkerDiscovery: (category: string, skill: string) => void;
   onRefreshWorkers?: () => void;
   onAssignmentCreated?: (assignment: Record<string, unknown>, job: Record<string, unknown>) => void;
@@ -72,7 +69,6 @@ export function WorkersTab({
   user,
   onRequireLogin,
   onRegisterSkillProfile,
-  onOpenDirectPayment,
   onOpenWorkerDiscovery,
   onRefreshWorkers,
   onAssignmentCreated,
@@ -170,12 +166,12 @@ export function WorkersTab({
         if (error.code === 'P0001' || (error.message && error.message.toLowerCase().includes('limit'))) {
           setCallError({
             workerId,
-            message: 'Daily contact limit reached (15 calls per 24 hours). Please try again tomorrow.',
+            message: t('workerContactLimit').replace('{limit}', formatLocalizedNumber(15, currentLang)).replace('{hours}', formatLocalizedNumber(24, currentLang)),
           });
         } else if (error.code === 'P0002' || (error.message && error.message.toLowerCase().includes('not available'))) {
           setCallError({
             workerId,
-            message: 'Worker contact number is currently not available.',
+            message: t('workerContactUnavailable'),
           });
         } else {
           // Clean Option 3 authorization message (never leak raw error.message or DB internals)
@@ -229,7 +225,7 @@ export function WorkersTab({
   // Browser Geolocation API ("Use My Location")
   const handleGetCurrentLocation = () => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+      alert(t('geolocationUnsupported'));
       return;
     }
     setIsLocatingGps(true);
@@ -284,28 +280,7 @@ export function WorkersTab({
     try {
       const activeRadius = selectedRadiusKm || 50;
 
-      // 1. Check instant offline locality centroid cache first (0ms latency)
-      const offlineCentroid = resolveLocalityCoordinates(clean);
-      if (offlineCentroid) {
-        const targetLoc: PreferredLocation = {
-          lat: offlineCentroid.latitude,
-          lon: offlineCentroid.longitude,
-          label: offlineCentroid.displayName.split(',')[0] || clean,
-          radiusKm: activeRadius,
-        };
-        setSearchCoords({
-          lat: targetLoc.lat,
-          lon: targetLoc.lon,
-          label: targetLoc.label,
-        });
-        setSelectedRadiusKm(activeRadius);
-        setSortByNearest(true);
-        setShowMapView(true);
-        savePreferredLocation(targetLoc);
-        saveRecentLocation(targetLoc);
-        setRecentLocations(getRecentLocations());
-        return;
-      }
+      // Resolve the entered work/search location through the live geocoder only.
 
       // 2. Throttled Nominatim geocoding
       const res = await geocodeAddress(clean);
@@ -313,7 +288,7 @@ export function WorkersTab({
         const targetLoc: PreferredLocation = {
           lat: res.latitude,
           lon: res.longitude,
-          label: res.displayName.split(',')[0] || clean,
+          label: res.displayName.split(',').slice(0, 2).map((part) => part.trim()).filter(Boolean).join(', ') || clean,
           radiusKm: activeRadius,
         };
         setSearchCoords({
@@ -349,73 +324,7 @@ export function WorkersTab({
   };
 
   // 1. Synchronize search query with map location when a city/locality is searched
-  React.useEffect(() => {
-    const q = searchQuery.trim();
-    if (!q) return;
 
-    const activeRadius = selectedRadiusKm || 25;
-
-    // Instant offline dictionary check for cities / rural centres (e.g. "Nagpur", "Nagpur, Maharashtra", "Pune")
-    const centroid = resolveLocalityCoordinates(q);
-    if (centroid) {
-      const targetLoc: PreferredLocation = {
-        lat: centroid.latitude,
-        lon: centroid.longitude,
-        label: centroid.displayName,
-        radiusKm: activeRadius,
-      };
-      setSearchCoords((prev) => {
-        if (
-          prev &&
-          Math.abs(prev.lat - centroid.latitude) < 0.001 &&
-          Math.abs(prev.lon - centroid.longitude) < 0.001
-        ) {
-          return prev;
-        }
-        return {
-          lat: centroid.latitude,
-          lon: centroid.longitude,
-          label: centroid.displayName,
-        };
-      });
-      setSelectedRadiusKm(activeRadius);
-      setSortByNearest(true);
-      setShowMapView(true);
-      savePreferredLocation(targetLoc);
-      saveRecentLocation(targetLoc);
-      setRecentLocations(getRecentLocations());
-      return;
-    }
-
-    // Debounced fallback for address/locality names via geocodeAddress
-    const timer = setTimeout(async () => {
-      if (q.includes(',') || /\b(district|dist|taluka|village|city|state|road|camp)\b/i.test(q)) {
-        const res = await geocodeAddress(q);
-        if (res) {
-          const targetLoc: PreferredLocation = {
-            lat: res.latitude,
-            lon: res.longitude,
-            label: res.displayName.split(',')[0] || q,
-            radiusKm: activeRadius,
-          };
-          setSearchCoords({
-            lat: res.latitude,
-            lon: res.longitude,
-            label: targetLoc.label,
-          });
-          setSelectedRadiusKm(activeRadius);
-          setSortByNearest(true);
-          setShowMapView(true);
-          savePreferredLocation(targetLoc);
-          saveRecentLocation(targetLoc);
-          setRecentLocations(getRecentLocations());
-        }
-      }
-    }, 700);
-
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery]);
 
   // Compute processed worker list with distances, radius filtering, and sorting
   // STRICT CONSTRAINT: Only valid, verified numeric coordinates generate map markers.
@@ -423,20 +332,13 @@ export function WorkersTab({
   const processedWorkers = React.useMemo(() => {
     return filteredWorkers
       .map((w) => {
-        // Resolve worker coordinates strictly from verified database fields (worker -> profile)
-        const lat =
-          w.latitude !== null && w.latitude !== undefined && !isNaN(Number(w.latitude)) && Number(w.latitude) !== 0
-            ? Number(w.latitude)
-            : w.profiles?.latitude !== null && w.profiles?.latitude !== undefined && !isNaN(Number(w.profiles.latitude)) && Number(w.profiles.latitude) !== 0
-            ? Number(w.profiles.latitude)
-            : null;
-
-        const lon =
-          w.longitude !== null && w.longitude !== undefined && !isNaN(Number(w.longitude)) && Number(w.longitude) !== 0
-            ? Number(w.longitude)
-            : w.profiles?.longitude !== null && w.profiles?.longitude !== undefined && !isNaN(Number(w.profiles.longitude)) && Number(w.profiles.longitude) !== 0
-            ? Number(w.profiles.longitude)
-            : null;
+        const rawLat = w.latitude === null || w.latitude === undefined ? NaN : Number(w.latitude);
+        const rawLon = w.longitude === null || w.longitude === undefined ? NaN : Number(w.longitude);
+        const hasCoordinates = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 &&
+          Number.isFinite(rawLon) && rawLon >= -180 && rawLon <= 180 &&
+          !(rawLat === 0 && rawLon === 0);
+        const lat = hasCoordinates ? rawLat : null;
+        const lon = hasCoordinates ? rawLon : null;
 
         // Genuine coordinates only — distance calculated strictly from verified worker coordinates
         let distanceKm: number | null = null;
@@ -474,7 +376,11 @@ export function WorkersTab({
 
   // Count workers with coordinates for map
   const workersWithCoordsCount = processedWorkers.filter(
-    (w) => w.latitude !== null && w.longitude !== null && !isNaN(Number(w.latitude)) && !isNaN(Number(w.longitude))
+    (w) => w.latitude !== null && w.longitude !== null &&
+      Number.isFinite(Number(w.latitude)) && Number.isFinite(Number(w.longitude)) &&
+      Number(w.latitude) >= -90 && Number(w.latitude) <= 90 &&
+      Number(w.longitude) >= -180 && Number(w.longitude) <= 180 &&
+      !(Number(w.latitude) === 0 && Number(w.longitude) === 0)
   ).length;
 
   return (
@@ -677,7 +583,7 @@ export function WorkersTab({
                 )}
               </button>
 
-              {/* Find Nearby (Geocoding) Button */}
+              {/* {t('findNearby')} (Geocoding) Button */}
               <button
                 type="submit"
                 disabled={isLocating}
@@ -691,7 +597,7 @@ export function WorkersTab({
                 ) : (
                   <>
                     <Navigation className="w-4 h-4" />
-                    <span>Find Nearby</span>
+                    <span>{t('findNearby')}</span>
                   </>
                 )}
               </button>
@@ -718,7 +624,7 @@ export function WorkersTab({
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
               <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1 shrink-0">
                 <History className="w-3 h-3 text-slate-400" />
-                <span>Recent:</span>
+                <span>{t('recentLabel')}:</span>
               </span>
               {recentLocations.slice(0, 6).map((loc, idx) => (
                 <button
@@ -747,11 +653,11 @@ export function WorkersTab({
               <div className="flex items-center gap-1.5 text-brand-900 font-semibold truncate">
                 <MapPin className="w-3.5 h-3.5 text-brand-600 shrink-0" />
                 <span className="truncate">
-                  Active Location: <strong className="font-bold">{searchCoords.label}</strong> ({searchCoords.lat.toFixed(4)}, {searchCoords.lon.toFixed(4)})
+                  {t('workerActiveLocation')}: <strong className="font-bold">{searchCoords.label}</strong> ({formatLocalizedNumber(searchCoords.lat, currentLang, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}, {formatLocalizedNumber(searchCoords.lon, currentLang, { minimumFractionDigits: 4, maximumFractionDigits: 4 })})
                 </span>
                 {selectedRadiusKm && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-200/70 text-brand-800 shrink-0">
-                    {selectedRadiusKm} km radius
+                    {formatLocalizedNumber(selectedRadiusKm, currentLang)} {t('workerRadius')}
                   </span>
                 )}
               </div>
@@ -976,7 +882,7 @@ export function WorkersTab({
       {workersLoading ? (
         <div className="text-center py-20 text-slate-400 text-sm">
           <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <span>Loading verified workers...</span>
+          <span>{t('loadingVerifiedWorkers')}</span>
         </div>
       ) : processedWorkers.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 p-8 space-y-4">
@@ -1005,7 +911,9 @@ export function WorkersTab({
             const isAssisted = worker.profiles?.is_assisted_profile;
             const wage = worker.daily_wage || 500;
             const expYears = worker.experience_years || 1;
-            const rating = worker.average_rating ? Number(worker.average_rating).toFixed(1) : '5.0';
+            const numericRating = Number(worker.average_rating);
+            const hasRating = worker.average_rating !== null && worker.average_rating !== undefined && Number.isFinite(numericRating) && numericRating >= 1 && numericRating <= 5;
+            const rating = hasRating ? formatLocalizedNumber(numericRating, currentLang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
             const distance = worker.distance_km;
             const isSelected = selectedWorkerId === worker.id;
 
@@ -1037,9 +945,9 @@ export function WorkersTab({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg shrink-0">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                      <span className="text-xs font-bold text-amber-900">{rating}</span>
+                    <div className={`flex items-center gap-1 px-2 py-0.5 rounded-lg shrink-0 ${hasRating ? 'bg-amber-50 border border-amber-200' : 'bg-slate-50 border border-slate-200'}`}>
+                      {hasRating && <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />}
+                      <span className={`text-xs font-bold ${hasRating ? 'text-amber-900' : 'text-slate-600'}`}>{rating ?? t('newRating')}</span>
                     </div>
                   </div>
 
@@ -1052,7 +960,7 @@ export function WorkersTab({
                           Daily Wage
                         </span>
                         <span className="font-extrabold text-slate-800">
-                          ₹{wage} / day
+                          {formatLocalizedCurrency(wage, currentLang)} / day
                         </span>
                       </div>
                     </div>
@@ -1080,26 +988,22 @@ export function WorkersTab({
                         </span>
                       )}
 
-                      {(worker.profiles?.village || worker.profiles?.district || worker.profiles?.location) ? (
+                      {worker.location ? (
                         <span className="inline-flex items-center gap-1 text-slate-600 text-xs">
                           <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[180px]">
-                            {worker.profiles?.village
-                              ? `${worker.profiles.village}, ${worker.profiles.district || ''}`
-                              : worker.profiles?.district || worker.profiles?.location}
-                          </span>
+                          <span className="truncate max-w-[180px]">{worker.location}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-slate-400 text-xs italic">
                           <MapPin className="w-3 h-3 text-slate-300 shrink-0" />
-                          <span>Location not specified</span>
+                          <span>{t('locationNotSpecified')}</span>
                         </span>
                       )}
 
                       {/* Explicit indicator when genuine coordinates are missing */}
                       {(worker.latitude === null || worker.longitude === null) && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-                          <span>Map location not set</span>
+                          <span>{t('mapLocationNotSet')}</span>
                         </span>
                       )}
                       {isAssisted && (
@@ -1146,7 +1050,7 @@ export function WorkersTab({
                     {callingWorkerId === worker.id ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Connecting...</span>
+                        <span>{t('connecting')}</span>
                       </>
                     ) : (
                       <>
@@ -1174,23 +1078,7 @@ export function WorkersTab({
                       </button>
                     ) : null}
 
-                    <button
-                      onClick={() => {
-                        if (!user) {
-                          onRequireLogin();
-                          return;
-                        }
-                        onOpenDirectPayment(
-                          worker.profiles?.id || worker.id,
-                          name,
-                          workerPhones[worker.id] || null
-                        );
-                      }}
-                      className="flex-1 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 border border-emerald-200 cursor-pointer"
-                    >
-                      <Landmark className="w-3.5 h-3.5 text-emerald-700" />
-                      <span>{t('payWageToBank')}</span>
-                    </button>
+                    
                   </div>
 
                   <button
