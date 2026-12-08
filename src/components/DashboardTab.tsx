@@ -258,9 +258,10 @@ export function DashboardTab({
 }: DashboardTabProps) {
   const t = (key: string): string => getTranslation(currentLang, key);
 
-  // Tab mode: 'worker' or 'employer'
-  // The authenticated account role determines the dashboard; users cannot switch roles here.
-  const viewMode: 'worker' | 'employer' = userRole === 'employer' || userRole === 'admin' ? 'employer' : 'worker';
+  // Each citizen dashboard is role-specific. Administrators use the separate /admin suite.
+  // A null mode is deliberately non-fetching and is guarded below as a defensive boundary.
+  const viewMode: 'worker' | 'employer' | null =
+    userRole === 'worker' ? 'worker' : userRole === 'employer' ? 'employer' : null;
 
   // Worker history state
   const [workerProfile, setWorkerProfile] = useState<WorkerProfileState | null>(null);
@@ -904,14 +905,12 @@ export function DashboardTab({
   }, [user]);
 
   useEffect(() => {
-    if (user) {
-      if (viewMode === 'worker') {
-        fetchWorkerHistory();
-      } else {
-        fetchEmployerPayments();
-        fetchEmployerSubmittedReviews();
-        fetchPreviouslyHiredWorkers();
-      }
+    if (user && viewMode === 'worker') {
+      fetchWorkerHistory();
+    } else if (user && viewMode === 'employer') {
+      fetchEmployerPayments();
+      fetchEmployerSubmittedReviews();
+      fetchPreviouslyHiredWorkers();
     }
   }, [user, viewMode, fetchWorkerHistory, fetchEmployerPayments, fetchEmployerSubmittedReviews, fetchPreviouslyHiredWorkers]);
 
@@ -925,6 +924,25 @@ export function DashboardTab({
   const averageReviewRating = validReviewRatings.length > 0
     ? validReviewRatings.reduce((total, rating) => total + rating, 0) / validReviewRatings.length
     : null;
+
+  // Do not ever render the employer dashboard for an administrator. This component
+  // remains defensive even if a future parent route accidentally mounts it for admin.
+  if (userRole === 'admin') {
+    return (
+      <section className="rounded-2xl border border-[#d9e2ec] bg-white p-6 shadow-sm" aria-labelledby="admin-dashboard-route-title">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-[#138808]" />
+          <div>
+            <h2 id="admin-dashboard-route-title" className="font-heading text-xl font-extrabold text-[#102a43]">Administrator dashboard</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Administrative tools are available only in the protected governance console.</p>
+            <button type="button" onClick={onNavigateAdmin} className="qh-interactive mt-4 rounded-xl bg-[#102a43] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#183d5b]">
+              Open administrator console
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <motion.div
