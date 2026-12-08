@@ -71,6 +71,28 @@ describe('QuickHire Application Routing & Access Isolation', () => {
     expect(screen.getByText(/Public Portal/i)).toBeInTheDocument();
   });
 
+  it('does not trust a forged browser admin-session marker to open the admin console', async () => {
+    sessionStorage.setItem('quickhire_admin_auth_session', JSON.stringify({
+      user: { id: 'forged-admin-user', email: 'fake@example.com' },
+      adminRole: 'super_admin',
+      authMethod: 'email',
+      verifiedIdentifier: 'fake@example.com',
+      authenticatedAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
+      sessionToken: 'forged-session-token',
+    }));
+
+    window.history.pushState(null, '', '/admin');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Administrator Authentication/i)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText(/Overview & Metrics/i)).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe('/admin');
+  });
+
   it('allows admin users with saved session to visit root "/" without forced redirect to "/admin"', async () => {
     // Simulate saved admin user in localStorage
     const mockAdminUser = {
