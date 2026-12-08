@@ -28,7 +28,7 @@ export function VoiceAssistanceToggle({ currentLang = 'English' }: { currentLang
       {enabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
       <span>{copy.name}</span>
       <span className="font-extrabold">{enabled ? copy.on : copy.off}</span>
-      <span className="hidden md:inline text-[10px]">· {enabled ? copy.turnOff : copy.turnOn}</span>
+      <span className="inline text-[10px]">· {enabled ? copy.turnOff : copy.turnOn}</span>
     </button>
   );
 }
