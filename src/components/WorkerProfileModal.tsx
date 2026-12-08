@@ -329,7 +329,7 @@ export function WorkerProfileModal({
         setLocationQuery(stripRadius(preferredLocation));
         const workerLat = Number(worker.latitude);
         const workerLon = Number(worker.longitude);
-        const hasWorkerCoordinates = Boolean(workerPreferred) &&
+        const hasWorkerCoordinates = Boolean(profilePreferred) &&
           worker.latitude !== null && worker.latitude !== undefined &&
           worker.longitude !== null && worker.longitude !== undefined &&
           Number.isFinite(workerLat) && workerLat >= -90 && workerLat <= 90 &&
@@ -339,7 +339,7 @@ export function WorkerProfileModal({
           setGeocodedCoord({
             latitude: workerLat,
             longitude: workerLon,
-            displayName: worker.geocoded_address || workerPreferred,
+            displayName: worker.geocoded_address || profilePreferred,
             isApproximate: Boolean(worker.geocoded_address?.toLowerCase().includes('pin')),
           });
         } else {
@@ -503,7 +503,7 @@ export function WorkerProfileModal({
       const finalDob = dateOfBirth.trim() || null;
       const cleanEmail = email.trim() || existingProfileData?.email || null;
       const cleanGender = gender || existingProfileData?.gender || null;
-      const cleanExpDesc = experienceDescription.trim().normalize('NFC') || existingWorkerData?.experience_description || null;
+      const cleanExpDesc = experienceDescription.trim().normalize('NFC') || existingProfileData?.experience_description || null;
       const cleanPreferredBase = (locationQuery.trim() || preferredWorkLocation.trim())
         .normalize('NFC')
         .replace(/\s*\(Radius:\s*\d+\s*km\)/i, '')
