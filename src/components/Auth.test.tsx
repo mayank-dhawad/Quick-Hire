@@ -83,7 +83,7 @@ describe('QuickHire public landing and authentication entry', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'See how it works' })[0]);
     expect(screen.getByRole('dialog', { name: 'For workers' })).toBeInTheDocument();
     expect(screen.getByText(/Create a worker account and add your skills/i)).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByRole('dialog').querySelectorAll('li')).toHaveLength(4);
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'For workers' })).not.toBeInTheDocument();
