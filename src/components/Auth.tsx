@@ -1347,7 +1347,7 @@ export function Auth({
                   { icon: Tractor, label: t('publicFeatureEquipment'), guideKey: 'Equipment' },
                 ].map(({ icon: Icon, label, guideKey }, index) => {
                   const description = t(`publicGuide${guideKey}Description`);
-                  const steps = t(`publicGuide${guideKey}Steps`).split('\\n').filter(Boolean);
+                  const steps = t(`publicGuide${guideKey}Steps`).split('\n').filter(Boolean);
                   return (
                   <motion.button key={label} type="button" initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : index * 0.045 }} whileHover={prefersReducedMotion ? undefined : { y: -3 }} onClick={() => setPublicInfoDialog({ kind: 'feature', title: label, description, steps })} aria-label={`${t('publicLearnAbout')} ${label}`} className="qh-surface group flex min-h-[148px] flex-col items-center justify-center gap-2 rounded-2xl bg-white p-4 text-center transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#138808]">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef8f4] text-[#137348]"><Icon className="h-5 w-5" /></div>
