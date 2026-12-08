@@ -277,7 +277,9 @@ export function WorkersTab({
     setIsLocating(true);
     setGpsError(null);
     try {
-      const activeRadius = selectedRadiusKm || 50;
+      const activeRadius = selectedRadiusKm ?? 50;
+      // Set the default before awaiting geocoding; later user edits must take precedence.
+      if (selectedRadiusKm === null) setSelectedRadiusKm(activeRadius);
 
       // Resolve the entered work/search location through the live geocoder only.
 
@@ -295,7 +297,6 @@ export function WorkersTab({
           lon: targetLoc.lon,
           label: targetLoc.label,
         });
-        setSelectedRadiusKm(activeRadius);
         setSortByNearest(true);
         setShowMapView(true);
         savePreferredLocation(targetLoc);
