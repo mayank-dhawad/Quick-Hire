@@ -759,10 +759,29 @@ export default function App() {
 
         if (profile?.role === 'employer') {
           setUserRole('employer');
-
         } else {
           setUserRole('worker');
 
+          // Repair legacy active worker profiles that predate the workers-row onboarding
+          // path. Keep this idempotent and use the same safe default as new registration.
+          const { data: workerRecord, error: workerLookupError } = await supabase
+            .from('workers')
+            .select('id')
+            .eq('id', activeUser.id)
+            .maybeSingle();
+
+          if (workerLookupError) throw workerLookupError;
+          if (!workerRecord) {
+            const { error: workerInsertError } = await supabase.from('workers').insert({
+              id: activeUser.id,
+              category: 'Daily work',
+              skills: [] as string[],
+              is_available: true,
+            });
+            if (workerInsertError && workerInsertError.code !== '23505') {
+              throw workerInsertError;
+            }
+          }
         }
 
         if (profile?.account_status === 'deactivated') {
