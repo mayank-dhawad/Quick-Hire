@@ -247,7 +247,6 @@ export function WorkersTab({
           lon,
           label: 'Your Current Location',
         });
-        setSelectedRadiusKm(activeRadius);
         setSortByNearest(true);
         setShowMapView(true);
         setIsLocatingGps(false);
@@ -328,9 +327,10 @@ export function WorkersTab({
     const q = searchQuery.trim();
     if (!q) return;
 
-    const activeRadius = selectedRadiusKm || 25;
+    const activeRadius = selectedRadiusKm ?? 25;
+    if (selectedRadiusKm === null) setSelectedRadiusKm(activeRadius);
 
-    // Ordinary locality names are resolved only through the live geocoder.
+    // Ordinary locality names are resolved only through the live geocoder;
     // Debounced fallback for address/locality names via geocodeAddress
     const timer = setTimeout(async () => {
       if (q.includes(',') || /\b(district|dist|taluka|village|city|state|road|camp)\b/i.test(q)) {
@@ -347,7 +347,6 @@ export function WorkersTab({
             lon: res.longitude,
             label: targetLoc.label,
           });
-          setSelectedRadiusKm(activeRadius);
           setSortByNearest(true);
           setShowMapView(true);
           savePreferredLocation(targetLoc);
