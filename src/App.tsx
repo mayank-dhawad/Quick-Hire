@@ -2078,6 +2078,22 @@ export default function App() {
               </button>
             )}
 
+            {/* Direct route to the protected governance console for verified administrators. */}
+            {user && userRole === 'admin' && (
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.removeItem('quickhire_admin_preview_citizen');
+                  navigateTo('/admin');
+                  setAppRoute('admin-overview');
+                }}
+                className="qh-interactive inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Admin Console
+              </button>
+            )}
+
             {/* Logout / Login Button */}
             {user ? (
               <button
