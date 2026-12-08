@@ -41,6 +41,7 @@ const DirectPaymentModal = lazy(() => import('./components/DirectPaymentModal').
 
 // Lazy-loaded tabs
 const HomeTab = lazy(() => import('./components/HomeTab'));
+const PublicInfoTab = lazy(() => import('./components/PublicInfoTab'));
 const WorkersTab = lazy(() => import('./components/WorkersTab'));
 const EquipmentRentalTab = lazy(() => import('./components/EquipmentRentalTab'));
 const PostJobTab = lazy(() => import('./components/PostJobTab'));
@@ -73,7 +74,7 @@ const AnalyticsView = lazy(() => import('./components/admin/AnalyticsView'));
 const AuditLogsView = lazy(() => import('./components/admin/AuditLogsView'));
 
 type WorkerCategory = 'Agriculture' | 'Construction' | 'Daily work' | 'Skilled self-employed';
-type ActiveTab = 'home' | 'workers' | 'equipment' | 'post-job' | 'my-jobs' | 'dashboard' | 'bank' | 'safety';
+type ActiveTab = 'home' | 'explore' | 'faqs' | 'support' | 'about' | 'workers' | 'equipment' | 'post-job' | 'my-jobs' | 'dashboard' | 'bank' | 'safety';
 
 interface JobItem {
   id: string;
@@ -2149,6 +2150,22 @@ export default function App() {
       <div className="bg-[#102a43] text-white sticky top-0 z-40 border-b-2 border-b-[#f28c28] shadow-md w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <nav className="flex items-center overflow-x-auto no-scrollbar py-0.5 gap-1 sm:gap-1.5 w-full">
+            {!user ? (
+              <>
+                {([
+                  ['home', t('tabHome'), 'landmark'],
+                  ['explore', t('publicExplore'), 'compass'],
+                  ['faqs', t('publicNavFaq'), 'circle-help'],
+                  ['support', t('publicContactTitle'), 'headset'],
+                  ['about', t('publicNavAbout'), 'info'],
+                ] as const).map(([tab, label, icon]) => (
+                  <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={'px-3.5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap qh-interactive border-b-4 flex items-center gap-2 shrink-0 ' + (activeTab === tab ? 'border-b-[#f28c28] bg-white/15 text-white' : 'border-b-transparent text-slate-200 hover:text-white hover:bg-white/10')}>
+                    <EmojiIcon name={icon} className="h-4 w-4" /><span>{label}</span>
+                  </button>
+                ))}
+              </>
+            ) : (
+              <>
             {/* Tab 1: Home / Portal Overview */}
             <button
               onClick={() => setActiveTab('home')}
@@ -2248,6 +2265,8 @@ export default function App() {
               <EmojiIcon name="shield" className="h-4 w-4" />
               <span>{t('tabSafety')}</span>
             </button>
+              </>
+            )}
           </nav>
         </div>
 
@@ -2339,6 +2358,21 @@ export default function App() {
               )}
 
               {/* NAVIGATION TABS */}
+              {!user ? (
+                <div className="space-y-1 pt-1">
+                  {([
+                    ['home', t('tabHome'), 'landmark'],
+                    ['explore', t('publicExplore'), 'compass'],
+                    ['faqs', t('publicNavFaq'), 'circle-help'],
+                    ['support', t('publicContactTitle'), 'headset'],
+                    ['about', t('publicNavAbout'), 'info'],
+                  ] as const).map(([tab, label, icon]) => (
+                    <button key={tab} type="button" onClick={() => { setActiveTab(tab); setMobileMenuOpen(false); }} className={'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ' + (activeTab === tab ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10')}>
+                      <EmojiIcon name={icon} className="h-4 w-4" /><span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
               <div className="space-y-1 pt-1">
                 <button
                   onClick={() => {
@@ -2428,6 +2462,9 @@ export default function App() {
                 </button>
               </div>
 
+              </div>
+              )}
+
               {/* Admin Portal Shortcut in Mobile Drawer */}
               {userRole === 'admin' && (
                 <button
@@ -2503,6 +2540,15 @@ export default function App() {
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="min-h-[45vh]"
             >
+          {!user && (activeTab === 'explore' || activeTab === 'faqs' || activeTab === 'support' || activeTab === 'about') && (
+            <PublicInfoTab
+              section={activeTab}
+              currentLang={currentLang}
+              onNavigate={(tab) => setActiveTab(tab)}
+              onLogin={() => setIsLoginOpen(true)}
+            />
+          )}
+
           {activeTab === 'home' && userRole !== 'employer' && (
             <HomeTab
               currentLang={currentLang}
@@ -2917,7 +2963,7 @@ export default function App() {
       {/* MOBILE BOTTOM NAVIGATION BAR (FIXED ON SCREEN BOTTOM FOR EASY 1-THUMB NAVIGATION) */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95 backdrop-blur-md border-t border-[#f28c28]/50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.25)]"
+        className={!user ? 'hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95' : 'md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95 backdrop-blur-md border-t border-[#f28c28]/50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.25)]"
       >
         <div className="grid grid-cols-5 h-16 items-center px-1">
           {/* 1. Home */}
