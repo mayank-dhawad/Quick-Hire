@@ -207,7 +207,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     expect(screen.queryByText('Pooja Sharma')).not.toBeInTheDocument();
   });
 
-  it('keeps canonical worker work-area fields when retrying after an optional-column error', async () => {
+  it('saves profile-only fields to profiles and only supported fields to workers', async () => {
     const upsertProfilesCalls: Record<string, unknown>[] = [];
     const upsertWorkersCalls: Record<string, unknown>[] = [];
 
@@ -219,14 +219,6 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
           maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
           upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
             upsertProfilesCalls.push(payload);
-            // First call has 'location', simulate DB error 42703
-            if ('location' in payload && payload.location !== undefined) {
-              return Promise.resolve({
-                data: null,
-                error: { code: '42703', message: 'column profiles.location does not exist' },
-              });
-            }
-            // Fallback retry without location succeeds!
             return Promise.resolve({ data: payload, error: null });
           }),
         };
@@ -238,13 +230,6 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
           maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
           upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
             upsertWorkersCalls.push(payload);
-            // Simulate an optional description column missing; the retry must retain work-area fields.
-            if ('experience_description' in payload) {
-              return Promise.resolve({
-                data: null,
-                error: { code: '42703', message: 'column workers.experience_description does not exist' },
-              });
-            }
             return Promise.resolve({ data: payload, error: null });
           }),
         };
@@ -298,21 +283,22 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
       expect(mockSaved).toHaveBeenCalled();
     });
 
-    // Verify first attempt sent location, but second attempt gracefully stripped it
-    expect(upsertProfilesCalls.length).toBe(2);
+    expect(upsertProfilesCalls.length).toBe(1);
+    expect(upsertProfilesCalls[0].full_name).toBe('Suresh Kumar');
     expect(upsertProfilesCalls[0]).toHaveProperty('location');
-    expect(upsertProfilesCalls[1]).not.toHaveProperty('location');
-    // Structured address was preserved!
-    expect(upsertProfilesCalls[1].village).toBe('Rampur');
-    expect(upsertProfilesCalls[1].district).toBe('Meerut');
-    expect(upsertProfilesCalls[1].state).toBe('Uttar Pradesh');
+    expect(upsertProfilesCalls[0]).toHaveProperty('preferred_work_location');
+    expect(upsertProfilesCalls[0]).toHaveProperty('experience_description');
+    expect(upsertProfilesCalls[0].village).toBe('Rampur');
+    expect(upsertProfilesCalls[0].district).toBe('Meerut');
+    expect(upsertProfilesCalls[0].state).toBe('Uttar Pradesh');
 
-    // Retry may omit optional description fields, but must keep canonical work-area fields.
-    expect(upsertWorkersCalls.length).toBe(2);
-    expect(upsertWorkersCalls[1]).toHaveProperty('location');
-    expect(upsertWorkersCalls[1]).toHaveProperty('preferred_work_location');
-    expect(upsertWorkersCalls[1]).not.toHaveProperty('experience_description');
-    expect(upsertWorkersCalls[1].category).toBe('Agriculture');
+    expect(upsertWorkersCalls.length).toBe(1);
+    expect(upsertWorkersCalls[0]).toHaveProperty('location');
+    expect(upsertWorkersCalls[0]).not.toHaveProperty('preferred_work_location');
+    expect(upsertWorkersCalls[0]).not.toHaveProperty('daily_wage');
+    expect(upsertWorkersCalls[0]).not.toHaveProperty('experience_description');
+    expect(upsertWorkersCalls[0]).not.toHaveProperty('availability_status');
+    expect(upsertWorkersCalls[0].category).toBe('Agriculture');
   });
 
   it('updates existing profile targetId without generating duplicate records', async () => {

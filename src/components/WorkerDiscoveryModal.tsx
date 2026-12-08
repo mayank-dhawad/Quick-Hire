@@ -169,7 +169,7 @@ export function WorkerDiscoveryModal({
             experience_years: row.experience_years,
             daily_wage: row.daily_wage,
             experience_description: row.experience_description,
-            preferred_work_location: row.preferred_work_location || row.location || null,
+            preferred_work_location: row.location || null,
             availability_status: row.is_available ? 'available' : 'unavailable',
             average_rating: row.average_rating,
             is_available: row.is_available,
@@ -180,7 +180,7 @@ export function WorkerDiscoveryModal({
               full_name: row.full_name,
               phone_number: null,
               is_assisted_profile: row.is_assisted_profile,
-              location: row.preferred_work_location || row.location || null,
+              location: row.location || null,
               village: null,
               city: null,
               district: null,
@@ -203,8 +203,8 @@ export function WorkerDiscoveryModal({
       let query = supabase
         .from('workers')
         .select(`
-          id, category, skills, experience_years, average_rating, is_available, latitude, longitude, preferred_work_location, daily_wage, experience_description,
-          profiles ( id, full_name, is_assisted_profile, daily_wage, preferred_work_location )
+          id, category, skills, experience_years, average_rating, is_available, location, latitude, longitude, geocoded_address,
+          profiles ( id, full_name, is_assisted_profile, daily_wage, preferred_work_location, experience_description )
         `)
         .eq('is_available', true);
 
@@ -220,8 +220,8 @@ export function WorkerDiscoveryModal({
         let minimalQuery = supabase
           .from('workers')
           .select(`
-            id, category, skills, experience_years, average_rating, is_available, latitude, longitude,
-            profiles ( id, full_name, is_assisted_profile, daily_wage, preferred_work_location )
+            id, category, skills, experience_years, average_rating, is_available, location, latitude, longitude, geocoded_address,
+            profiles ( id, full_name, is_assisted_profile, daily_wage, preferred_work_location, experience_description )
           `)
           .eq('is_available', true);
 
@@ -240,8 +240,7 @@ export function WorkerDiscoveryModal({
       if (!error && Array.isArray(workerRows)) {
         const normalized = (workerRows as Record<string, unknown>[]).map((row: Record<string, unknown>) => {
           const prof = (row.profiles && typeof row.profiles === 'object' ? row.profiles : {}) as Record<string, unknown>;
-          const workLocation = (row.preferred_work_location as string) ||
-            (prof.preferred_work_location as string) || null;
+          const workLocation = (prof.preferred_work_location as string) || null;
           const rawLat = row.latitude === null || row.latitude === undefined ? NaN : Number(row.latitude);
           const rawLon = row.longitude === null || row.longitude === undefined ? NaN : Number(row.longitude);
           const hasCoordinates = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 &&
@@ -255,8 +254,8 @@ export function WorkerDiscoveryModal({
             category: row.category,
             skills: Array.isArray(row.skills) ? row.skills : [],
             experience_years: row.experience_years,
-            daily_wage: prof.daily_wage || row.daily_wage || null,
-            experience_description: row.experience_description || null,
+            daily_wage: prof.daily_wage || null,
+            experience_description: prof.experience_description || null,
             preferred_work_location: workLocation,
             availability_status: row.is_available ? 'available' : 'unavailable',
             average_rating: row.average_rating,

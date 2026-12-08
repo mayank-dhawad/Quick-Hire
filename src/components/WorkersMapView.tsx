@@ -763,7 +763,7 @@ export const WorkersMapView: React.FC<WorkersMapViewProps> = ({
                   Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) &&
                   !(Number(latitude) === 0 && Number(longitude) === 0);
                 const isAvailable = worker.is_available === true;
-                const locality = worker.preferred_work_location || 'Work area not specified';
+                const locality = worker.location || 'Work area not specified';
                 const rating = worker.average_rating != null ? Number(worker.average_rating).toFixed(1) : 'New';
                 const catColor = getCategoryColor(worker.category);
 

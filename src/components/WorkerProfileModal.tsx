@@ -67,9 +67,6 @@ interface WorkerRecordData {
   category?: WorkerCategory | null;
   skills?: string[] | null;
   experience_years?: number | null;
-  daily_wage?: number | null;
-  experience_description?: string | null;
-  preferred_work_location?: string | null;
   average_rating?: number | null;
   latitude?: number | null;
   longitude?: number | null;
@@ -220,7 +217,7 @@ export function WorkerProfileModal({
         id, full_name, phone_number, email, gender,
         village, city, district, state, pincode, location, preferred_work_location,
         latitude, longitude, geocoded_address,
-        category, skills, experience_years, daily_wage,
+        category, skills, experience_years, daily_wage, experience_description,
         account_status, role
       `;
       const { data: pById } = await supabase
@@ -298,6 +295,7 @@ export function WorkerProfileModal({
         }
         if (profile.experience_years) setExperienceYears(String(profile.experience_years));
         if (profile.daily_wage) setDailyWage(String(profile.daily_wage));
+        setExperienceDescription(profile.experience_description || '');
       } else {
         setHasExistingProfile(false);
         setIsEditing(true); // First-time visit: show create form
@@ -319,15 +317,10 @@ export function WorkerProfileModal({
           setSkillsInput(worker.skills.join(', '));
         }
         if (worker.experience_years) setExperienceYears(String(worker.experience_years));
-        if (worker.daily_wage) setDailyWage(String(worker.daily_wage));
-        if (worker.experience_description) setExperienceDescription(worker.experience_description);
-        const workerPreferred = typeof worker.preferred_work_location === 'string'
-          ? worker.preferred_work_location.trim()
-          : '';
         const profilePreferred = typeof profile?.preferred_work_location === 'string'
           ? profile.preferred_work_location.trim()
           : '';
-        const preferredLocation = workerPreferred || profilePreferred;
+        const preferredLocation = profilePreferred;
         const stripRadius = (value: string) =>
           value.replace(/\s*\(Radius:\s*\d+\s*km\)/i, '')
             .replace(/\s*\(\d+\s*km\s*radius\)/i, '')
@@ -544,7 +537,7 @@ export function WorkerProfileModal({
           .trim()
           .toLocaleLowerCase();
       const sameSavedWorkLocation = Boolean(cleanPreferredBase) &&
-        normalizeWorkLocation(existingWorkerData?.preferred_work_location) === normalizeWorkLocation(cleanPreferredBase);
+        normalizeWorkLocation(existingProfileData?.preferred_work_location) === normalizeWorkLocation(cleanPreferredBase);
       const isValidCoordinatePair = (lat: unknown, lon: unknown): boolean => {
         if (lat === null || lat === undefined || lon === null || lon === undefined) return false;
         const latitude = Number(lat);
@@ -612,6 +605,7 @@ export function WorkerProfileModal({
         skills: parsedSkills.length > 0 ? parsedSkills : (existingProfileData?.skills || []),
         experience_years: cleanYears,
         daily_wage: cleanWage,
+        experience_description: cleanExpDesc,
         ...(isAssisted && !hasExistingProfile
           ? { is_assisted_profile: true, created_by: user.id }
           : {}),
@@ -691,9 +685,6 @@ export function WorkerProfileModal({
         category,
         skills: parsedSkills.length > 0 ? parsedSkills : (existingWorkerData?.skills || []),
         experience_years: cleanYears,
-        experience_description: cleanExpDesc,
-        preferred_work_location: cleanPreferredLoc,
-        availability_status: 'available',
         is_available: true,
         location: cleanPreferredBase || null,
         latitude: geoLat,
@@ -715,7 +706,6 @@ export function WorkerProfileModal({
           experience_years: cleanYears,
           is_available: true,
           location: cleanPreferredBase || null,
-          preferred_work_location: cleanPreferredLoc,
           latitude: geoLat,
           longitude: geoLon,
           geocoded_address: geoAddress,

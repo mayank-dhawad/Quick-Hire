@@ -288,7 +288,7 @@ export function WorkersTab({
         const targetLoc: PreferredLocation = {
           lat: res.latitude,
           lon: res.longitude,
-          label: res.displayName.split(',')[0] || clean,
+          label: res.displayName.split(',').slice(0, 2).map((part) => part.trim()).filter(Boolean).join(', ') || clean,
           radiusKm: activeRadius,
         };
         setSearchCoords({
@@ -324,42 +324,7 @@ export function WorkersTab({
   };
 
   // 1. Synchronize search query with map location when a city/locality is searched
-  React.useEffect(() => {
-    const q = searchQuery.trim();
-    if (!q) return;
 
-    const activeRadius = selectedRadiusKm || 25;
-
-    // Ordinary locality names are resolved only through the live geocoder.
-    // Debounced fallback for address/locality names via geocodeAddress
-    const timer = setTimeout(async () => {
-      if (q.includes(',') || /\b(district|dist|taluka|village|city|state|road|camp)\b/i.test(q)) {
-        const res = await geocodeAddress(q);
-        if (res) {
-          const targetLoc: PreferredLocation = {
-            lat: res.latitude,
-            lon: res.longitude,
-            label: res.displayName.split(',')[0] || q,
-            radiusKm: activeRadius,
-          };
-          setSearchCoords({
-            lat: res.latitude,
-            lon: res.longitude,
-            label: targetLoc.label,
-          });
-          setSelectedRadiusKm(activeRadius);
-          setSortByNearest(true);
-          setShowMapView(true);
-          savePreferredLocation(targetLoc);
-          saveRecentLocation(targetLoc);
-          setRecentLocations(getRecentLocations());
-        }
-      }
-    }, 700);
-
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery]);
 
   // Compute processed worker list with distances, radius filtering, and sorting
   // STRICT CONSTRAINT: Only valid, verified numeric coordinates generate map markers.
@@ -1023,10 +988,10 @@ export function WorkersTab({
                         </span>
                       )}
 
-                      {worker.preferred_work_location ? (
+                      {worker.location ? (
                         <span className="inline-flex items-center gap-1 text-slate-600 text-xs">
                           <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[180px]">{worker.preferred_work_location}</span>
+                          <span className="truncate max-w-[180px]">{worker.location}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-slate-400 text-xs italic">
