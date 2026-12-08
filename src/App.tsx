@@ -57,7 +57,7 @@ import {
   AppRoute,
   AdminRoute,
 } from './lib/adminRouter';
-import { getStoredAdminSession, clearAdminSession, verifyAdminStatus, ensureAdminSession } from './lib/adminAuth';
+import { clearAdminSession, verifyAdminStatus, ensureAdminSession } from './lib/adminAuth';
 
 // Lazy-loaded Admin modules
 const AdminLogin = lazy(() => import('./components/admin/AdminLogin'));
@@ -1205,8 +1205,9 @@ export default function App() {
       );
     }
 
-    const adminSession = getStoredAdminSession();
-    const isAuthorizedAdmin = Boolean(userRole === 'admin' || adminSession);
+    // Browser storage is not an authorization source. Only fetchUserData's server-verified
+    // admin_users/is_admin result may grant entry to the governance suite.
+    const isAuthorizedAdmin = userRole === 'admin';
 
     // 2. If authenticated as standard citizen (worker/employer), show 403 Forbidden
     if (user && !isAuthorizedAdmin) {
