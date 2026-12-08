@@ -2009,7 +2009,7 @@ export function DashboardTab({
                                               workerName,
                                               phone,
                                               job.id,
-                                              remainingBal,
+                                              totalPayable,
                                               rec.id
                                             );
                                           }}

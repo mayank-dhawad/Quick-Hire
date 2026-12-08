@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { DirectPaymentModal } from './DirectPaymentModal';
+import { calculateAssignmentPaymentLedger } from '../lib/paymentUtils';
 import { User } from '@supabase/supabase-js';
 import { UPI_REGEX } from '../lib/paymentUtils';
 
@@ -496,6 +497,37 @@ describe('DirectPaymentModal & Direct UPI Intent Flow', () => {
 
       const proceedBtn = screen.getByRole('button', { name: /Proceed to UPI App/i });
       expect(proceedBtn).toBeDisabled();
+    });
+  });
+});
+
+
+describe('calculateAssignmentPaymentLedger', () => {
+  it('scopes settled and pending amounts to the selected worker assignment', () => {
+    const ledger = calculateAssignmentPaymentLedger([
+      { assignment_id: 'assignment-a', amount: 250, status: 'completed', verification_status: 'user_reported' },
+      { assignment_id: 'assignment-a', amount: 100, status: 'paid', verification_status: 'verified' },
+      { assignment_id: 'assignment-a', amount: 200, status: 'submitted', verification_status: 'pending_verification' },
+      { assignment_id: 'assignment-a', amount: 500, status: 'submitted', verification_status: 'unverified' },
+      { assignment_id: 'assignment-b', amount: 400, status: 'completed', verification_status: 'verified' },
+    ], 'assignment-a', 1000);
+
+    expect(ledger).toEqual({
+      settledAmount: 350,
+      pendingVerificationAmount: 200,
+      remainingBalance: 450,
+    });
+  });
+
+  it('does not count any payment when no assignment reference is supplied', () => {
+    const ledger = calculateAssignmentPaymentLedger([
+      { assignment_id: 'assignment-a', amount: 500, status: 'completed', verification_status: 'verified' },
+    ], null, 1000);
+
+    expect(ledger).toEqual({
+      settledAmount: 0,
+      pendingVerificationAmount: 0,
+      remainingBalance: 1000,
     });
   });
 });
