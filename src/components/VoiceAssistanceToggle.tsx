@@ -20,7 +20,7 @@ export function VoiceAssistanceToggle({ currentLang = 'English' }: { currentLang
       type="button"
       role="switch"
       aria-checked={enabled}
-      aria-label={`${copy.name}: ${enabled ? copy.on : copy.off}. ${enabled ? "Turn off" : "Turn on"}`}
+      aria-label={`${copy.name}: ${enabled ? copy.on : copy.off}. ${enabled ? copy.turnOff : copy.turnOn}`}
       onClick={() => setVoiceAssistanceEnabled(!enabled)}
       className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${enabled ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}`}
       title={`${copy.name}: ${enabled ? copy.on : copy.off}`}
