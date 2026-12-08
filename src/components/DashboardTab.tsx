@@ -952,44 +952,7 @@ export function DashboardTab({
       transition={{ duration: 0.2 }}
       className="space-y-8"
     >
-      {/* SUPER ADMIN CONSOLE BANNER */}
-      {userRole === 'admin' && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border border-emerald-500/40 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] uppercase font-black tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  Super Admin Session Active
-                </span>
-                <span className="text-xs text-slate-400 hidden sm:inline">{t('adminSuiteReady')}</span>
-              </div>
-              <h3 className="font-heading font-black text-base text-white mt-1">
-                National DPI Administration Console
-              </h3>
-              <p className="text-xs text-slate-300">
-                You are currently viewing the citizen portal. Click below to manage platform users, jobs, grievances, content, and UPI settlements.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (onNavigateAdmin) {
-                onNavigateAdmin();
-              } else if (typeof window !== 'undefined') {
-                window.location.href = '/admin';
-              }
-            }}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition-all shadow-md flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>{t('launchAdminSuite')}</span>
-          </button>
-        </div>
-      )}
+
 
       {/* HEADER & VIEW MODE SELECTOR */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
