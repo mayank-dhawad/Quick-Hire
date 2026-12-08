@@ -330,6 +330,7 @@ export function WorkerProfileModal({
         const workerLat = Number(worker.latitude);
         const workerLon = Number(worker.longitude);
         const hasWorkerCoordinates = Boolean(profilePreferred) &&
+          Boolean(worker.geocoded_address?.trim()) &&
           worker.latitude !== null && worker.latitude !== undefined &&
           worker.longitude !== null && worker.longitude !== undefined &&
           Number.isFinite(workerLat) && workerLat >= -90 && workerLat <= 90 &&
@@ -537,6 +538,7 @@ export function WorkerProfileModal({
           .trim()
           .toLocaleLowerCase();
       const sameSavedWorkLocation = Boolean(cleanPreferredBase) &&
+        Boolean(existingWorkerData?.geocoded_address?.trim()) &&
         normalizeWorkLocation(existingProfileData?.preferred_work_location) === normalizeWorkLocation(cleanPreferredBase);
       const isValidCoordinatePair = (lat: unknown, lon: unknown): boolean => {
         if (lat === null || lat === undefined || lon === null || lon === undefined) return false;
