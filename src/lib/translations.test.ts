@@ -205,6 +205,34 @@ describe('Multilingual Translation Dictionary', () => {
     }
   });
 
+
+  describe('Public role and feature guide localization', () => {
+    const guideKeys = [
+      'publicSeeHowWorks', 'publicLearnMore',
+      'publicGuideWorkerDescription', 'publicGuideWorkerSteps',
+      'publicGuideEmployerDescription', 'publicGuideEmployerSteps',
+      'publicGuideJobsDescription', 'publicGuideJobsSteps',
+      'publicGuideProfilesDescription', 'publicGuideProfilesSteps',
+      'publicGuideWorkforceDescription', 'publicGuideWorkforceSteps',
+      'publicGuideAttendanceDescription', 'publicGuideAttendanceSteps',
+      'publicGuideWagesDescription', 'publicGuideWagesSteps',
+      'publicGuideEquipmentDescription', 'publicGuideEquipmentSteps',
+    ];
+
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const key of guideKeys) {
+        it(`provides localized public guide copy for "${key}" in ${lang}`, () => {
+          const value = getTranslation(lang, key);
+          expect(value.trim().length).toBeGreaterThan(0);
+          expect(value).not.toBe(key);
+          if (key.endsWith('Steps')) {
+            expect(value.split('\\n').length).toBeGreaterThanOrEqual(3);
+          }
+        });
+      }
+    }
+  });
+
   describe('Unicode NFC Normalization & Script Encoding', () => {
     it('maintains valid UTF-8 NFC representation without encoding corruption', () => {
       const hindiSample = translations['हिंदी (Hindi)']['heroTitle'];
