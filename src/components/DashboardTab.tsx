@@ -546,23 +546,37 @@ export function DashboardTab({
 
       if (prof || wrk || privateBanking || claimedProfile || claimedWorker) {
         const mergedProfile: Record<string, unknown> = {
-          ...(claimedProfile || {}),
           ...(claimedWorker || {}),
-          ...(prof || {}),
+          ...(claimedProfile || {}),
           ...(wrk || {}),
+          ...(prof || {}),
           ...(privateBanking || {}),
           id: user.id,
         };
-        const fallbackFields = [
-          'full_name', 'phone_number', 'category', 'skills', 'experience_years',
-          'daily_wage', 'experience_description', 'preferred_work_location',
-          'availability_status', 'location', 'village', 'city', 'district', 'state', 'pincode',
+
+        // Profile-owned fields must come from profiles, never from the workers
+        // table's legacy location field (which represents an operating area).
+        const profileOwnedFields = [
+          'full_name', 'phone_number', 'daily_wage', 'experience_description',
+          'preferred_work_location', 'availability_status', 'location',
+          'village', 'city', 'district', 'state', 'pincode',
         ];
-        for (const field of fallbackFields) {
+        for (const field of profileOwnedFields) {
+          const profileValue = prof?.[field];
+          const isPlaceholderName = field === 'full_name' && profileValue === 'QuickHire User';
+          const value = profileValue == null || profileValue === '' || isPlaceholderName
+            ? claimedProfile?.[field] ?? profileValue
+            : profileValue;
+          if (value !== undefined) mergedProfile[field] = value;
+        }
+
+        // Worker-specific attributes remain sourced from workers, with the
+        // previously claimed worker profile used only when current values are empty.
+        const workerFallbackFields = ['category', 'skills', 'experience_years'];
+        for (const field of workerFallbackFields) {
           const currentValue = mergedProfile[field];
           const isEmptyArray = Array.isArray(currentValue) && currentValue.length === 0;
-          const isPlaceholderName = field === 'full_name' && currentValue === 'QuickHire User';
-          if (currentValue == null || currentValue === '' || isEmptyArray || isPlaceholderName) {
+          if (currentValue == null || currentValue === '' || isEmptyArray) {
             mergedProfile[field] = claimedWorker?.[field] ?? claimedProfile?.[field] ?? currentValue;
           }
         }
