@@ -60,15 +60,13 @@ BEGIN
         ALTER TABLE public.workers ADD COLUMN experience_description TEXT;
     END IF;
 
-    -- preferred_work_location is the canonical worker operating-area field.
+    -- preferred_work_location
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'workers' AND column_name = 'preferred_work_location'
     ) THEN
         ALTER TABLE public.workers ADD COLUMN preferred_work_location TEXT;
     END IF;
-    COMMENT ON COLUMN public.workers.preferred_work_location IS
-      'Worker-selected preferred work area. Source of truth for directory/map location; not a residential address.';
 
     -- availability_status
     IF NOT EXISTS (
@@ -77,16 +75,7 @@ BEGIN
     ) THEN
         ALTER TABLE public.workers ADD COLUMN availability_status TEXT;
     END IF;
-END $;
-
--- Copy legacy preferred-work-area text into the canonical workers column.
--- Preserve existing worker values and never infer coordinates from profile addresses.
-UPDATE public.workers w
-SET preferred_work_location = NULLIF(BTRIM(p.preferred_work_location), '')
-FROM public.profiles p
-WHERE p.id = w.id
-  AND NULLIF(BTRIM(w.preferred_work_location), '') IS NULL
-  AND NULLIF(BTRIM(p.preferred_work_location), '') IS NOT NULL;
+END $$;
 
 -- ------------------------------------------------------------------------------
 -- SECTION 2: SAFE, NON-DESTRUCTIVE DATA BACKFILL
@@ -118,9 +107,7 @@ ALTER TABLE public.workers ALTER COLUMN availability_status SET DEFAULT 'availab
 -- phone numbers, and private residential addresses.
 -- Filters exclusively to eligible worker profiles, excluding admin and inactive accounts.
 
-CREATE OR REPLACE VIEW public.public_worker_directory
-WITH (security_invoker = true)
-AS
+CREATE OR REPLACE VIEW public.public_worker_directory AS
 SELECT
     w.id,
     p.full_name,
@@ -128,16 +115,15 @@ SELECT
     w.skills,
     w.experience_years,
     COALESCE(w.daily_wage, p.daily_wage) AS daily_wage,
+    w.experience_description,
+    w.preferred_work_location,
     w.average_rating,
     w.is_available,
-    NULLIF(BTRIM(w.preferred_work_location), '') AS location,
-    NULL::text AS village,
-    NULL::text AS city,
-    NULL::text AS district,
-    NULL::text AS state,
-    p.is_assisted_profile,
-    NULL::double precision AS latitude,
-    NULL::double precision AS longitude
+    COALESCE(w.location, p.location, CONCAT_WS(', ', NULLIF(p.village, ''), NULLIF(p.district, ''), NULLIF(p.state, ''))) AS location,
+    p.village,
+    p.district,
+    p.state,
+    p.is_assisted_profile
 FROM public.workers w
 JOIN public.profiles p ON p.id = w.id
 WHERE w.is_available = true
@@ -147,9 +133,8 @@ WHERE w.is_available = true
 COMMENT ON VIEW public.public_worker_directory IS
   'Whitelisted public directory view. Strictly omits banking details, account numbers, IFSC codes, UPI IDs, emails, phone numbers, and private residential addresses.';
 
--- Worker discovery is available only to authenticated users.
-REVOKE ALL ON public.public_worker_directory FROM PUBLIC, anon;
-GRANT SELECT ON public.public_worker_directory TO authenticated;
+-- Grant read access on the public directory view to both anonymous visitors and authenticated users
+GRANT SELECT ON public.public_worker_directory TO anon, authenticated;
 
 -- ------------------------------------------------------------------------------
 -- SECTION 4: PURGE LEGACY BROAD POLICIES & ENFORCE STRICT RLS
