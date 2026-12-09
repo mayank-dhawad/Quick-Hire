@@ -221,26 +221,36 @@ export function WorkerProfileModal({
         village, city, district, state, pincode, location, preferred_work_location,
         latitude, longitude, geocoded_address,
         category, skills, experience_years, daily_wage,
-        account_status, role
+        account_status, role, is_assisted_profile, created_by
       `;
-      const { data: pById } = await supabase
-        .from('profiles')
-        .select(profileSelectFields)
-        .eq('id', user.id)
-        .maybeSingle();
-
-      profile = pById;
+      const targetProfileId = isAssisted ? assistedWorkerId : user.id;
+      if (!targetProfileId) {
+        profile = null;
+      } else {
+        let profileQuery = supabase
+          .from('profiles')
+          .select(profileSelectFields)
+          .eq('id', targetProfileId);
+        if (isAssisted) {
+          profileQuery = profileQuery
+            .eq('created_by', user.id)
+            .eq('is_assisted_profile', true);
+        }
+        const { data: pById, error: profileError } = await profileQuery.maybeSingle();
+        if (profileError) throw profileError;
+        profile = pById;
+      }
 
       // Self-owned profiles are keyed by the Supabase Auth user ID.
-      // Never resolve ownership by phone: assisted profiles may share a phone
-      // number and must be claimed through the verified one-time-secret flow.
+      // Assisted profiles are resolved only by their explicit ID and creator;
+      // phone numbers are never used as an ownership lookup.
 
       // Fetch private details from profile_private_details
       let hasPrivateRecord = false;
       let privateDob: string | null = null;
       let privateAddress: string | null = null;
       let privLoadError = false;
-      if (user?.id) {
+      if (!isAssisted && user?.id) {
         try {
           const { data: priv, error: privErr } = await supabase
             .from('profile_private_details')
@@ -265,7 +275,7 @@ export function WorkerProfileModal({
       if (profile && (profile.full_name || profile.phone_number)) {
         setExistingProfileData(profile);
         setHasExistingProfile(true);
-        setIsEditing(false); // Default to read-only view when profile already exists
+        setIsEditing(isAssisted); // Existing assisted profiles open directly in edit mode
 
         setFullName(profile.full_name || '');
         setPhoneNumber(profile.phone_number || (user.phone || ''));
@@ -299,13 +309,19 @@ export function WorkerProfileModal({
         if (profile.experience_years) setExperienceYears(String(profile.experience_years));
         if (profile.daily_wage) setDailyWage(String(profile.daily_wage));
       } else {
+        if (isAssisted && assistedWorkerId) {
+          setHasExistingProfile(false);
+          setIsEditing(false);
+          setFeedbackMsg({ type: 'error', text: 'This assisted worker profile is unavailable or is no longer managed by your account.' });
+          return;
+        }
         setHasExistingProfile(false);
         setIsEditing(true); // First-time visit: show create form
         if (user.phone) setPhoneNumber(user.phone);
         if (user.email) setEmail(user.email);
       }
 
-      const workerLookupId = profile?.id || user.id;
+      const workerLookupId = profile?.id || targetProfileId || user.id;
       const { data: worker } = await supabase
         .from('workers')
         .select('*')
@@ -373,7 +389,7 @@ export function WorkerProfileModal({
     } catch (err) {
       console.warn('Profile load notice:', err);
     }
-  }, [user]);
+  }, [user, isAssisted, assistedWorkerId]);
 
   useEffect(() => {
     if (isOpen) {
@@ -383,10 +399,11 @@ export function WorkerProfileModal({
   }, [isOpen, isAssistedRegistration, initialAssistedWorkerId]);
 
   useEffect(() => {
-    if (user && isOpen && !isAssisted) {
+    if (user && isOpen && (!isAssisted || assistedWorkerId)) {
       loadExistingProfile();
-    } else if (isAssisted) {
-      // Clear inputs for clean assisted registration
+    } else if (isAssisted && isOpen && !assistedWorkerId) {
+      // Clear inputs only for a new assisted profile. Existing assisted profiles
+      // must be loaded by their profile ID and must never be reset to blank.
       setHasExistingProfile(false);
       setIsEditing(true);
       setFullName('');
