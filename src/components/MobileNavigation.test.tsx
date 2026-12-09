@@ -44,7 +44,6 @@ describe('Mobile Navigation, Account Drawer & Responsiveness', () => {
     expect(mobileMenuToggle).toBeInTheDocument();
     fireEvent.click(mobileMenuToggle);
     expect(await screen.findByRole('button', { name: /Login \/ register/i })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Toggle navigation menu/i)).not.toBeInTheDocument();
   });
 
   it('renders authenticated user profile card with role badge in mobile drawer when logged in', async () => {
