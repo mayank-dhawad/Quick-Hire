@@ -163,7 +163,7 @@ export function PublicLandingPage({
                   return (
                   <article key={number as string} className="flex gap-4 rounded-2xl border border-slate-200 bg-[#fbfcf8] p-5 sm:p-6">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700" ><StepIcon className="h-5 w-5" /></div>
-                    <div><p className="text-xs font-extrabold tracking-widest text-green-700">STEP {number}</p><h4 className="mt-1 text-lg font-bold">{title as string}</h4><p className="mt-1 leading-relaxed text-slate-600">{description as string}</p></div>
+                    <div><p className="text-xs font-extrabold tracking-widest text-green-700">STEP {number as string}</p><h4 className="mt-1 text-lg font-bold">{title as string}</h4><p className="mt-1 leading-relaxed text-slate-600">{description as string}</p></div>
                   </article>
                   );
                 })}
