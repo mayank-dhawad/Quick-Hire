@@ -310,6 +310,47 @@ export function HomeTab({
         </div>
       </div>
 
+      {/* HOW IT WORKS */}
+      <div className="bg-slate-900 text-white rounded-3xl p-8 sm:p-12 space-y-8">
+        <div className="max-w-2xl">
+          <span className="text-xs font-bold text-brand-300 uppercase tracking-wider block mb-1">
+            Transparent Process
+          </span>
+          <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-white">
+            {t('howItWorksTitle')}
+          </h2>
+          <p className="text-slate-400 text-sm mt-2">
+            {t('howItWorksSub')}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="bg-slate-800/80 p-6 rounded-2xl border border-slate-700/60 space-y-3">
+            <div className="w-9 h-9 rounded-xl bg-brand-500/20 text-brand-400 border border-brand-500/30 flex items-center justify-center font-black text-sm">
+              01
+            </div>
+            <h3 className="font-heading font-bold text-lg text-white">{t('step1Title')}</h3>
+            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">{t('step1Desc')}</p>
+          </div>
+
+          <div className="bg-slate-800/80 p-6 rounded-2xl border border-slate-700/60 space-y-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center font-black text-sm">
+              02
+            </div>
+            <h3 className="font-heading font-bold text-lg text-white">{t('step2Title')}</h3>
+            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">{t('step2Desc')}</p>
+          </div>
+
+          <div className="bg-slate-800/80 p-6 rounded-2xl border border-slate-700/60 space-y-3">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-black text-sm">
+              03
+            </div>
+            <h3 className="font-heading font-bold text-lg text-white">{t('step3Title')}</h3>
+            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">{t('step3Desc')}</p>
+          </div>
+        </div>
+      </div>
+
       {/* OPEN JOBS SPOTLIGHT FEED */}
       <div id="jobs-feed" className="space-y-6 scroll-mt-24">
         <div className="flex items-center justify-between">
