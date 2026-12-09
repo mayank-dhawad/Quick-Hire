@@ -2581,7 +2581,7 @@ export default function App() {
                 setIsDiscoveryOpen(true);
               }}
               onRefreshWorkers={fetchWorkers}
-              canManageAssistedProfiles={userRole === 'employer'}
+              canManageAssistedProfiles={userRole === 'employer' || userRole === 'admin'}
               assistedProfilesRefreshKey={assistedProfilesRefreshKey}
               onCreateAssistedProfile={() => {
                 setAssistedWorkerIdToEdit(null);
