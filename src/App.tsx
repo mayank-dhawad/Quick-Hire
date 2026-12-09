@@ -1022,6 +1022,14 @@ export default function App() {
     };
   }, [fetchOpenJobs, fetchEquipment, safeSetUser]);
 
+  // Employers land in their existing jobs/work management dashboard rather than
+  // the worker-oriented Home tab. Workers retain the existing worker home experience.
+  useEffect(() => {
+    if (user && userRole === 'employer' && activeTab === 'home') {
+      setActiveTab('my-jobs');
+    }
+  }, [user, userRole, activeTab]);
+
   // Refetch workers on category change when authenticated
   useEffect(() => {
     if (userRef.current) {
