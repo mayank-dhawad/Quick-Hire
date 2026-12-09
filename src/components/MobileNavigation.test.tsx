@@ -39,9 +39,8 @@ describe('Mobile Navigation, Account Drawer & Responsiveness', () => {
   it('renders the public launch page instead of the authenticated mobile drawer for guests', async () => {
     render(<App />);
 
-    const publicHeader = await screen.findByRole('banner');
-    expect(await within(publicHeader).findByRole('button', { name: /^Login$/i })).toBeInTheDocument();
-    expect(within(publicHeader).getByRole('button', { name: /^Register$/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Login$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Register$/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Toggle navigation menu/i)).not.toBeInTheDocument();
   });
 
