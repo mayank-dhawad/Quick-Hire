@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { VoiceAssistanceToggle } from './VoiceAssistanceToggle';
 
 interface PublicLandingPageProps {
   currentLang: string;
@@ -150,6 +151,7 @@ export function PublicLandingPage({
         <section id="contact" className="scroll-mt-28 px-5 py-20 text-center sm:px-8"><h2 className="text-3xl font-extrabold">Ready to get started?</h2><p className="mt-3 text-slate-600">Create an account or log in to continue to your QuickHire dashboard.</p><div className="mt-7 flex justify-center gap-3"><button onClick={onRegister} className="rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white">Register</button><button onClick={onLogin} className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold">Login</button></div></section>
       </main>
       <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center text-sm text-slate-500">© {new Date().getFullYear()} QuickHire. Rural work and workforce management, made simple.</footer>
+      <div className="fixed bottom-4 right-4 z-40"><VoiceAssistanceToggle currentLang={currentLang} /></div>
     </div>
   );
 }
