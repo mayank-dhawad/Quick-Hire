@@ -24,9 +24,9 @@ export function PublicLandingPage({
     "FOR EMPLOYERS": "नियोक्ताओं के लिए",
     "STEP": "चरण",
     "Get started": "शुरू करें",
-    "{tr('publicPlatformTitle', 'QUICKHIRE RURAL EMPLOYMENT PLATFORM')}": "क्विकहायर ग्रामीण रोजगार मंच",
+    "QUICKHIRE RURAL EMPLOYMENT PLATFORM": "क्विकहायर ग्रामीण रोजगार मंच",
     "{tr('publicPlatformIdentity', 'QuickHire | Independent rural employment platform')}": "QuickHire | स्वतंत्र ग्रामीण रोजगार मंच",
-    "{tr('publicAboutDescription', 'QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.')}": "QuickHire ग्रामीण श्रमिकों और नियोक्ताओं को काम के अवसर खोजने, काम का समन्वय करने और रिकॉर्ड रखने के लिए एक मंच पर जोड़ता है।",
+    "QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.": "QuickHire ग्रामीण श्रमिकों और नियोक्ताओं को काम के अवसर खोजने, काम का समन्वय करने और रिकॉर्ड रखने के लिए एक मंच पर जोड़ता है।",
     "Language": "भाषा",
     "How to use": "कैसे उपयोग करें",
     "Safety information": "सुरक्षा जानकारी",
@@ -104,9 +104,9 @@ export function PublicLandingPage({
     "FOR EMPLOYERS": "नियोक्त्यांसाठी",
     "STEP": "टप्पा",
     "Get started": "सुरू करा",
-    "{tr('publicPlatformTitle', 'QUICKHIRE RURAL EMPLOYMENT PLATFORM')}": "QuickHire ग्रामीण रोजगार मंच",
+    "QUICKHIRE RURAL EMPLOYMENT PLATFORM": "QuickHire ग्रामीण रोजगार मंच",
     "{tr('publicPlatformIdentity', 'QuickHire | Independent rural employment platform')}": "QuickHire | स्वतंत्र ग्रामीण रोजगार मंच",
-    "{tr('publicAboutDescription', 'QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.')}": "QuickHire ग्रामीण कामगार आणि नियोक्त्यांना कामाच्या संधी शोधण्यासाठी, कामाचे नियोजन करण्यासाठी आणि नोंदी ठेवण्यासाठी जोडते.",
+    "QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.": "QuickHire ग्रामीण कामगार आणि नियोक्त्यांना कामाच्या संधी शोधण्यासाठी, कामाचे नियोजन करण्यासाठी आणि नोंदी ठेवण्यासाठी जोडते.",
     "Language": "भाषा",
     "How to use": "वापरण्याची पद्धत",
     "Safety information": "सुरक्षा माहिती",
@@ -184,9 +184,9 @@ export function PublicLandingPage({
     "FOR EMPLOYERS": "নিয়োগকর্তাদের জন্য",
     "STEP": "ধাপ",
     "Get started": "শুরু করুন",
-    "{tr('publicPlatformTitle', 'QUICKHIRE RURAL EMPLOYMENT PLATFORM')}": "QuickHire গ্রামীণ কর্মসংস্থান প্ল্যাটফর্ম",
+    "QUICKHIRE RURAL EMPLOYMENT PLATFORM": "QuickHire গ্রামীণ কর্মসংস্থান প্ল্যাটফর্ম",
     "{tr('publicPlatformIdentity', 'QuickHire | Independent rural employment platform')}": "QuickHire | স্বাধীন গ্রামীণ কর্মসংস্থান প্ল্যাটফর্ম",
-    "{tr('publicAboutDescription', 'QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.')}": "QuickHire গ্রামীণ কর্মী ও নিয়োগকর্তাদের কাজের সুযোগ খোঁজা, কাজের সমন্বয় এবং রেকর্ড রাখার জন্য একত্র করে।",
+    "QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.": "QuickHire গ্রামীণ কর্মী ও নিয়োগকর্তাদের কাজের সুযোগ খোঁজা, কাজের সমন্বয় এবং রেকর্ড রাখার জন্য একত্র করে।",
     "Language": "ভাষা",
     "How to use": "কীভাবে ব্যবহার করবেন",
     "Safety information": "নিরাপত্তার তথ্য",
@@ -264,9 +264,9 @@ export function PublicLandingPage({
     "FOR EMPLOYERS": "యజమానుల కోసం",
     "STEP": "దశ",
     "Get started": "ప్రారంభించండి",
-    "{tr('publicPlatformTitle', 'QUICKHIRE RURAL EMPLOYMENT PLATFORM')}": "QuickHire గ్రామీణ ఉపాధి వేదిక",
+    "QUICKHIRE RURAL EMPLOYMENT PLATFORM": "QuickHire గ్రామీణ ఉపాధి వేదిక",
     "{tr('publicPlatformIdentity', 'QuickHire | Independent rural employment platform')}": "QuickHire | స్వతంత్ర గ్రామీణ ఉపాధి వేదిక",
-    "{tr('publicAboutDescription', 'QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.')}": "QuickHire గ్రామీణ కార్మికులు మరియు యజమానులను పని అవకాశాలు, పనుల సమన్వయం, రికార్డుల కోసం ఒకే వేదికపై కలుపుతుంది.",
+    "QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.": "QuickHire గ్రామీణ కార్మికులు మరియు యజమానులను పని అవకాశాలు, పనుల సమన్వయం, రికార్డుల కోసం ఒకే వేదికపై కలుపుతుంది.",
     "Language": "భాష",
     "How to use": "ఎలా ఉపయోగించాలి",
     "Safety information": "భద్రత సమాచారం",
@@ -356,7 +356,10 @@ export function PublicLandingPage({
     "Explore worker profiles and the skills and availability they share.": "श्रमिकों की प्रोफ़ाइल, हुनर और उपलब्धता देखें।",
     "Check your applications and select workers for your jobs.": "आवेदन देखें और अपने काम के लिए श्रमिक चुनें।",
     "Know who is working and what work is complete.": "जानें कौन काम कर रहा है और कौन सा काम पूरा हुआ है।",
-    "Keep a record of wages agreed and payments made.": "तय मजदूरी और किए गए भुगतान का रिकॉर्ड रखें।"
+    "Keep a record of wages agreed and payments made.": "तय मजदूरी और किए गए भुगतान का रिकॉर्ड रखें।",
+    "Need help using QuickHire?": "QuickHire इस्तेमाल करने में मदद चाहिए?",
+    "Explore QuickHire features": "QuickHire की सुविधाएँ देखें",
+    "QuickHire": "QuickHire"
   },
   "मराठी (Marathi)": {
     "Public safety information": "सार्वजनिक सुरक्षा माहिती",
@@ -373,7 +376,11 @@ export function PublicLandingPage({
     "Explore worker profiles and the skills and availability they share.": "कामगारांची प्रोफाइल, कौशल्ये आणि उपलब्धता पाहा.",
     "Check your applications and select workers for your jobs.": "अर्ज तपासा आणि कामासाठी कामगार निवडा.",
     "Know who is working and what work is complete.": "कोण काम करत आहे आणि कोणते काम पूर्ण झाले ते पाहा.",
-    "Keep a record of wages agreed and payments made.": "ठरलेली मजुरी आणि केलेल्या देयकांची नोंद ठेवा."
+    "Keep a record of wages agreed and payments made.": "ठरलेली मजुरी आणि केलेल्या देयकांची नोंद ठेवा.",
+    "Need help using QuickHire?": "QuickHire वापरण्यास मदत हवी आहे?",
+    "Explore QuickHire features": "QuickHire ची वैशिष्ट्ये पाहा",
+    "QuickHire": "QuickHire",
+    "QUICKHIRE SUPPORT": "QuickHire मदत"
   },
   "বাংলা (Bengali)": {
     "Public safety information": "জননিরাপত্তার তথ্য",
@@ -390,7 +397,11 @@ export function PublicLandingPage({
     "Explore worker profiles and the skills and availability they share.": "কর্মীদের প্রোফাইল, দক্ষতা ও উপলভ্যতা দেখুন।",
     "Check your applications and select workers for your jobs.": "আবেদন দেখুন এবং কাজের জন্য কর্মী বেছে নিন।",
     "Know who is working and what work is complete.": "কে কাজ করছেন এবং কোন কাজ শেষ হয়েছে দেখুন।",
-    "Keep a record of wages agreed and payments made.": "নির্ধারিত মজুরি ও দেওয়া পেমেন্টের রেকর্ড রাখুন।"
+    "Keep a record of wages agreed and payments made.": "নির্ধারিত মজুরি ও দেওয়া পেমেন্টের রেকর্ড রাখুন।",
+    "Need help using QuickHire?": "QuickHire ব্যবহার করতে সাহায্য দরকার?",
+    "Explore QuickHire features": "QuickHire-এর সুবিধাগুলি দেখুন",
+    "QuickHire": "QuickHire",
+    "QUICKHIRE SUPPORT": "QuickHire সহায়তা"
   },
   "తెలుగు (Telugu)": {
     "Public safety information": "ప్రజా భద్రత సమాచారం",
@@ -407,7 +418,11 @@ export function PublicLandingPage({
     "Explore worker profiles and the skills and availability they share.": "కార్మికుల ప్రొఫైళ్లు, నైపుణ్యాలు, అందుబాటు వివరాలు చూడండి.",
     "Check your applications and select workers for your jobs.": "దరఖాస్తులను పరిశీలించి పనికి కార్మికులను ఎంచుకోండి.",
     "Know who is working and what work is complete.": "ఎవరు పని చేస్తున్నారు, ఏ పని పూర్తయిందో చూడండి.",
-    "Keep a record of wages agreed and payments made.": "అంగీకరించిన వేతనాలు, చేసిన చెల్లింపుల రికార్డు ఉంచండి。"
+    "Keep a record of wages agreed and payments made.": "అంగీకరించిన వేతనాలు, చేసిన చెల్లింపుల రికార్డు ఉంచండి。",
+    "Need help using QuickHire?": "QuickHire ఉపయోగించడంలో సహాయం కావాలా?",
+    "Explore QuickHire features": "QuickHire సౌకర్యాలను చూడండి",
+    "QuickHire": "QuickHire",
+    "QUICKHIRE SUPPORT": "QuickHire సహాయం"
   }
 };
   const locale = currentLang.includes('हिंदी') ? 'हिंदी (Hindi)' : currentLang.includes('मराठी') ? 'मराठी (Marathi)' : currentLang.includes('বাংলা') ? 'বাংলা (Bengali)' : currentLang.includes('తెలుగు') ? 'తెలుగు (Telugu)' : 'English';
