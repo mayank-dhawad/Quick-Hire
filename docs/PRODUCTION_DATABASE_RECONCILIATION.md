@@ -139,3 +139,56 @@ The current Supabase CLI v3 workflow is local by default. Hosted commands requir
 ## Audit boundary
 
 This document records read-only observations as of the audit date. It does not authorize a production migration, migration repair, deployment, or data change.
+
+
+## Follow-up verification — live catalog comparison (2026-12-09)
+
+A second read-only pass queried the live PostgreSQL catalogs directly. It did not execute DDL, DML, migration repair, or any application writes.
+
+### The five missing migration sources: effect evidence
+
+The original SQL files were not recovered from the current repair branch, the four additional release/audit branches checked, or the GitHub path-history queries. Do not recreate these files from their names alone. The live schema does show the following related effects:
+
+| Production history version | Live evidence | Classification |
+|---|---|---|
+| `20261123191747` job application evidence columns | `public.job_records.agreement_evidence_type` exists; no public table named `job_applications` was found | Related evidence present; exact source and full intended column set unverified |
+| `20261123191816` private bank details owner RLS | `public.profile_private_details` exists with RLS and owner-only SELECT/INSERT/UPDATE policies | Core table/access pattern present; policy semantics differ from the earlier repository migration, which also allowed admins |
+| `20261128195205` isolate test accounts | `profiles.is_test_account` exists; `public_worker_directory` and `public_profile_directory` are present; `public_worker_directory` excludes test accounts | Isolation effect present; exact source unavailable |
+| `20261128195233` lock test account guard | `protect_test_account_flag()` and its profile trigger exist; function ACL is restricted to postgres | Guard and restricted execute ACL present |
+| `20261208191248` worker directory preferred work area | `public_worker_directory` reads `profiles.preferred_work_location` and filters test accounts | View behavior present; exact source unavailable |
+
+These are object-level observations, not proof that the missing migration files are byte-for-byte or semantically identical to the deployed changes. Preserve the live definitions as the source of truth until original SQL is recovered or a reviewed baseline is generated.
+
+### Additional confirmed drift and migration hazards
+
+1. **Payment authorization hardening is not fully deployed.** The live nine-argument `record_direct_payment` function validates assignment/job ownership, completed work, payment amount, payment method, UTR uniqueness, and duplicate references. However, its live body does not enforce that the caller is currently an active Employer, and it does not require a stable payment reference. The repository's `20261128140000_harden_employer_wage_authorization_and_idempotency.sql` adds those checks. Its version is absent from production migration history. This is a real security/behavior delta, not merely ledger drift.
+2. **Work-completion trigger is older than the repository version.** The live `enforce_employer_work_completion()` checks that the caller owns the job (or is an admin) and requires a completion timestamp, but it does not check the caller's current Employer role/account status and has no service-role bypass. Compare the repository's replacement before designing a forward-only update.
+3. **Role-boundary function differs.** The live `enforce_worker_employer_role_boundary()` has no explicit service-role bypass. The repository's `20261128130000_allow_service_role_role_boundary.sql` adds one. Do not replace this function until the trusted backend call paths and both profile-role triggers have been reviewed together.
+4. **Profile identity protections are incomplete.** Production still has `profiles.id -> auth.users.id ON DELETE CASCADE`, a unique constraint on `profiles.phone_number`, and the `profiles.created_by -> auth.users.id` foreign key. The claim reconciliation migration intentionally removes/replaces these constraints to support independent assisted profiles and phone reuse. This must be treated as a data-model migration with explicit orphan, duplicate-phone, and auth-user-deletion analysis—not as a routine additive patch.
+5. **Private profile policy differs from the repository baseline.** Live `profile_private_details` policies allow owner-only access. The older repository migration includes admin access in its policy predicates. Preserve the stricter live behavior unless an explicitly reviewed administrator workflow requires otherwise.
+6. **Complaints schema already exists and must not be overwritten.** Live `complaints.reporter_id` and `assigned_to` reference `auth.users`; the deployed table also has status/reporter/assignment indexes. The old complaints block inside `20261117170000_add_admin_notifications_and_performance_indexes.sql` describes a different `assigned_to` type and different reporter relationship, and its policy/grant block is not equivalent to the live administrator-managed design. Do not run that file unchanged. The genuinely missing object in that file is `admin_notifications`; prepare a separate, reviewed additive migration for it.
+7. **Legacy profile write grants need a dedicated column-privilege review.** Live authenticated column privileges include INSERT/UPDATE on legacy private columns such as bank fields, date of birth, and address, while SELECT privileges are restricted. Review the exact client write paths and synchronization triggers before revoking or changing any grant; do not use a blanket table-level revoke.
+
+### Reconciliation disposition
+
+| Work item | Disposition | Next safe action |
+|---|---|---|
+| Five production-only history entries | Source missing; related live effects found | Recover authoritative SQL from backups/deployment artifacts, or generate a reviewed live-schema baseline. Do not invent source migrations. |
+| Profile private details | Already exists, but policy semantics differ | Keep live owner-only policy; compare all columns, grants, triggers, and RPCs before marking the repo migration superseded. |
+| Complaints | Already exists with a different definition from one old migration | Preserve live schema and policies; isolate the admin-notifications DDL from the incompatible complaints block. |
+| Assisted-profile claims | Genuinely absent | Treat the 697-line reconciliation migration as a separate high-risk design review; validate FK, phone uniqueness, RLS, claim-proof, and auth deletion effects using a production data inventory with no PII output. |
+| Wage/payment hardening | Partially present; active-role and mandatory-reference checks absent | Prepare a minimal forward-only function/trigger replacement from the reviewed repository logic; test in the isolated CI database first. |
+| Service-role role provisioning | Live role-boundary trigger lacks bypass | Review both role triggers and all service-role callers; then prepare the smallest safe replacement and privilege plan. |
+| Admin notifications | Table absent | Extract only the notification table, RLS, grants, and indexes into a standalone additive migration; do not include the old complaints DDL. |
+| Migration history repair | Not yet safe | Do not mark any version applied/reverted until the exact SQL effect is proven. A ledger repair is not a substitute for applying missing schema changes. |
+
+### Recommended execution order
+
+1. Preserve and export the live definitions of all affected tables, constraints, indexes, policies, triggers, functions, and grants into a reviewable baseline artifact (without row data or secrets).
+2. Finish exact file-to-live-definition diffs for the payment, role-boundary, private-profile, complaints, and directory migrations.
+3. Split incompatible mixed-purpose migrations into minimal forward-only changes on the repair branch; keep original historical files unchanged.
+4. Validate the resulting ordered migration set and security regressions on the isolated GitHub CI database.
+5. Produce a separate production change plan with preflight assertions, rollback/forward-fix strategy, expected locks, and post-deploy verification queries.
+6. Only after explicit release authorization consider production DDL or migration-history repair.
+
+**Current production status:** no production writes, DDL, migration applications, or migration-history repairs were performed during this follow-up.
