@@ -81,20 +81,20 @@ export function PublicLandingPage({
                 QUICKHIRE RURAL EMPLOYMENT PLATFORM
               </div>
               <h1 className="max-w-[780px] text-[clamp(3rem,5.2vw,5.2rem)] font-extrabold leading-[1.02] tracking-[-0.045em] text-[#102a43]">
-                Connecting rural talent with local opportunities
+                {tr('publicHeroTitle', 'Connecting rural talent with local opportunities')}
               </h1>
               <p className="mt-7 max-w-[760px] text-lg leading-relaxed text-slate-600 sm:text-xl">
-                QuickHire brings workers and employers together to discover work, connect locally and manage assignments with clearer records.
+                {tr('publicHeroBody', 'QuickHire brings workers and employers together to discover work, connect locally and manage assignments with clearer records.')}
               </p>
               <div className="mt-10 flex flex-wrap gap-3.5">
                 <button onClick={onRegister} className="inline-flex items-center gap-3 rounded-2xl bg-[#102a43] px-7 py-4 text-base font-bold text-white shadow-lg shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-[#1a3d60]">
-                  Register <ArrowRight className="h-5 w-5" />
+                  {tr('authRegisterTab', 'Register')} <ArrowRight className="h-5 w-5" />
                 </button>
                 <button onClick={onLogin} className="rounded-2xl border border-slate-300 bg-white px-7 py-4 text-base font-bold text-[#102a43] transition hover:bg-slate-50">{tr('authLoginTab', 'Login')}</button>
               </div>
               <p className="mt-8 flex items-center gap-2.5 text-sm font-medium text-slate-500">
                 <CheckCircle2 className="h-5 w-5 text-green-700" />
-                A shared platform for job discovery, work coordination and clearer work and wage records.
+                {tr('publicTrustSummary', 'A shared platform for job discovery, work coordination and clearer work and wage records.')}
               </p>
             </div>
 
@@ -103,7 +103,7 @@ export function PublicLandingPage({
                 <div className="flex items-start justify-between gap-5">
                   <div>
                     <p className="text-[11px] font-extrabold tracking-[0.22em] text-[#f5a64b]">QUICKHIRE</p>
-                    <h2 className="mt-3 max-w-[470px] text-2xl font-bold leading-[1.35] sm:text-[28px]">{tr('publicTrustSummary', 'A shared platform for job discovery, work coordination and clearer work and wage records.')}</h2>
+                    <h2 className="mt-3 max-w-[470px] text-2xl font-bold leading-[1.35] sm:text-[28px]">{tr('publicTrustSummary', '{tr('publicTrustSummary', 'A shared platform for job discovery, work coordination and clearer work and wage records.')}')}</h2>
                   </div>
                   <div className="mt-10 hidden rounded-2xl bg-white/10 p-4 text-[#f5b45f] sm:block"><Users className="h-7 w-7" /></div>
                 </div>
@@ -138,9 +138,9 @@ export function PublicLandingPage({
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">{tr('publicAboutBody', 'Local work. Clearer connections.')}</h2>
             <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-600">QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.</p>
             <div className="mt-9 grid gap-4 md:grid-cols-3">
-              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Users className="h-7 w-7 text-green-700" /><h3 className="mt-3 font-bold">{tr('publicWorkerTitle', 'For workers')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">Find nearby work, apply and keep a record of completed jobs.</p></article>
-              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Building2 className="h-7 w-7 text-[#c7781b]" /><h3 className="mt-3 font-bold">{tr('publicEmployerTitle', 'For employers')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">Post work, connect with local people and coordinate assignments.</p></article>
-              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ClipboardCheck className="h-7 w-7 text-[#102a43]" /><h3 className="mt-3 font-bold">{tr('publicFeatureWages', 'Clear records')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">Keep job, application and wage information together.</p></article>
+              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Users className="h-7 w-7 text-green-700" /><h3 className="mt-3 font-bold">{tr('publicWorkerTitle', 'For workers')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideJobsDescription', 'Find nearby work, apply and keep a record of completed jobs.')}</p></article>
+              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Building2 className="h-7 w-7 text-[#c7781b]" /><h3 className="mt-3 font-bold">{tr('publicEmployerTitle', 'For employers')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideEmployerDescription', 'Post work, connect with local people and coordinate assignments.')}</p></article>
+              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ClipboardCheck className="h-7 w-7 text-[#102a43]" /><h3 className="mt-3 font-bold">{tr('publicFeatureWages', 'Clear records')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideWagesDescription', 'Keep job, application and wage information together.')}</p></article>
             </div>
           </div>
         </section>
@@ -159,8 +159,8 @@ export function PublicLandingPage({
               <div className="rounded-3xl bg-[#102a43] p-7 text-white sm:p-8">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-[#8bd0a6]">{journeyRole === 'worker' ? <Users className="h-6 w-6" /> : <Building2 className="h-6 w-6 text-[#f5b45f]" />}</div>
                 <p className="mt-6 text-xs font-extrabold tracking-[0.18em] text-[#f5b45f]">{journeyRole === 'worker' ? 'FOR WORKERS' : 'FOR EMPLOYERS'}</p>
-                <h3 className="mt-2 text-2xl font-extrabold">{journeyRole === 'worker' ? 'Find work that fits your skills.' : 'Find people and manage work with clarity.'}</h3>
-                <p className="mt-3 leading-relaxed text-slate-300">{journeyRole === 'worker' ? 'Build your profile, explore local opportunities and keep your work records together.' : 'Create job opportunities, connect with local workers and keep assignments and wage records organised.'}</p>
+                <h3 className="mt-2 text-2xl font-extrabold">{journeyRole === 'worker' ? tr('publicGuideWorkerDescription', 'Find work that fits your skills.') : tr('publicGuideEmployerDescription', 'Find people and manage work with clarity.')}</h3>
+                <p className="mt-3 leading-relaxed text-slate-300">{journeyRole === 'worker' ? tr('publicGuideWorkerDescription', 'Build your profile, explore local opportunities and keep your work records together.') : tr('publicGuideEmployerDescription', 'Create job opportunities, connect with local workers and keep assignments and wage records organised.')}</p>
                 <button type="button" onClick={onRegister} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#102a43] hover:bg-slate-100">Get started <ArrowRight className="h-4 w-4" /></button>
               </div>
               <div className="space-y-3">
@@ -211,16 +211,16 @@ export function PublicLandingPage({
                 [tr('publicGuideWorkforceDescription','Manage your workers'), tr('publicGuideAttendanceDescription','Know who is working and what work is complete.'), CalendarCheck],
                 [tr('publicFeatureWages','Wage records'), tr('publicGuideWagesDescription','Keep a record of wages agreed and payments made.'), Wallet],
               ] : [
-                [tr('notifications','Notifications'), 'Receive relevant updates about applications, assignments and account activity.', Bell],
-                [tr('publicMobileAndLanguage','Language support'), 'Choose from the languages available on QuickHire.', Languages],
-                [tr('profileButton','Account and profile'), 'Manage your account details and the information associated with your role.', Users],
-                [tr('publicContactTitle','Help and support'), 'Find guidance and a way to get help when something is not clear.', ShieldCheck],
-              ]).map(([title, description, Icon]) => <article key={title as string} className="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:border-green-300 hover:shadow-lg"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700"><Icon className="h-5 w-5" /></div><h3 className="mt-4 text-lg font-bold">{title as string}</h3><p className="mt-2 leading-relaxed text-slate-600">{description as string}</p><div className="mt-5 flex items-center gap-2 text-sm font-bold text-green-700">Available in your dashboard <CircleCheck className="h-4 w-4" /></div></article>)}
+                [tr('notifications','Notifications'), tr('publicFaqRecordsAnswer', 'Receive relevant updates about applications, assignments and account activity.'), Bell],
+                [tr('publicMobileAndLanguage','Language support'), tr('publicMobileAndLanguage', 'Choose from the languages available on QuickHire.'), Languages],
+                [tr('profileButton','Account and profile'), tr('profileButton', 'Manage your account details and the information associated with your role.'), Users],
+                [tr('publicContactTitle','Help and support'), tr('publicContactBody', 'Find guidance and a way to get help when something is not clear.'), ShieldCheck],
+              ]).map(([title, description, Icon]) => <article key={title as string} className="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:border-green-300 hover:shadow-lg"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700"><Icon className="h-5 w-5" /></div><h3 className="mt-4 text-lg font-bold">{title as string}</h3><p className="mt-2 leading-relaxed text-slate-600">{description as string}</p><div className="mt-5 flex items-center gap-2 text-sm font-bold text-green-700">{tr('publicExplore', 'Available in your dashboard')} <CircleCheck className="h-4 w-4" /></div></article>)}
             </div>
             <div className="mt-9 rounded-2xl border border-green-200 bg-white p-5 text-center sm:p-6">
               <p className="font-semibold text-[#102a43]">{tr('publicExplore', 'Ready to get started?')}</p>
               <p className="mt-1 text-sm text-slate-600">{tr('publicTrustSummary', 'Join QuickHire to find work or hire workers.')}</p>
-              <button type="button" onClick={onRegister} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#102a43] px-5 py-3 font-bold text-white hover:bg-[#1a3d60]">Join now <ArrowRight className="h-4 w-4" /></button>
+              <button type="button" onClick={onRegister} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#102a43] px-5 py-3 font-bold text-white hover:bg-[#1a3d60]">{tr('publicExplore', 'Join now')} <ArrowRight className="h-4 w-4" /></button>
             </div>
           </div>
         </section>
@@ -233,7 +233,7 @@ export function PublicLandingPage({
                 <h2 className="mt-4 text-2xl font-extrabold text-[#102a43] sm:text-3xl">{tr('publicSafetyTitle', 'Keep important help numbers close')}</h2>
                 <p className="mt-2 leading-relaxed text-slate-600">{tr('publicSafetyIntro', 'For police, fire or ambulance emergency assistance in India, call 112.')}</p>
               </div>
-              <a href="tel:112" className="inline-flex shrink-0 items-center justify-center gap-3 rounded-2xl bg-[#147a43] px-7 py-5 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#0f6336]"><Phone className="h-6 w-6" /> Call 112</a>
+              <a href="tel:112" className="inline-flex shrink-0 items-center justify-center gap-3 rounded-2xl bg-[#147a43] px-7 py-5 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#0f6336]"><Phone className="h-6 w-6" /> {tr('publicCallAction', 'Call')} 112</a>
             </div>
             <div className="mt-12">
               <div className="flex items-center gap-3"><ShieldCheck className="h-8 w-8 text-green-700" /><div><p className="text-xs font-extrabold tracking-[0.18em] text-green-800">{tr('publicSafetyTitle', 'SAFETY, SUPPORT & TRUST')}</p><h2 className="mt-1 text-3xl font-extrabold text-[#102a43]">{tr('publicHelplineDirectory', 'Public helplines')}</h2></div></div>
@@ -244,7 +244,7 @@ export function PublicLandingPage({
                   ['181', tr('publicWomen181','Women helpline'), tr('publicWomenSafetyBody','Support and information for women in distress.'), 'tel:181'],
                   ['1098', tr('publicChild1098','Child helpline'), tr('publicChild1098','Help for children in need of care and protection.'), 'tel:1098'],
                   ['1930', tr('publicCyber1930','Cyber crime helpline'), tr('publicCyber1930','Report cyber and online financial fraud.'), 'tel:1930'],
-                  ['15100', 'Free legal aid', 'National Legal Services Authority legal aid helpline.', 'tel:15100'],
+                  ['15100', tr('publicHelplineDirectory', 'Free legal aid'), tr('publicSafetyIntro', 'National Legal Services Authority legal aid helpline.'), 'tel:15100'],
                 ].map(([number, title, description, href]) => <article key={number} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-2xl font-extrabold tracking-tight text-[#147a43]">{number}</p><h3 className="mt-2 font-bold text-[#102a43]">{title}</h3><p className="mt-2 min-h-[52px] text-sm leading-relaxed text-slate-600">{description}</p><a href={href} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#147a43] px-4 py-2.5 text-sm font-bold text-[#126b3c] hover:bg-green-50"><Phone className="h-4 w-4" /> Call {number}</a></article>)}
               </div>
               <p className="mt-5 text-xs leading-relaxed text-slate-500">{tr('publicEmergencyNote', 'Helpline availability and coverage may vary by service and location. In an immediate emergency, call 112. QuickHire does not dispatch emergency services or receive these calls.')}</p>
@@ -260,7 +260,7 @@ export function PublicLandingPage({
           </div>
         </section>
       </main>
-      <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center text-sm text-slate-500"><p>© {new Date().getFullYear()} QuickHire. Rural work and workforce management, made simple.</p><p className="mx-auto mt-2 max-w-3xl text-xs">{tr('publicDisclaimer', 'QuickHire is an independent employment platform and is not a Government of India or State Government website. Government helpline numbers are provided as public information.')}</p></footer>
+      <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center text-sm text-slate-500"><p>© {new Date().getFullYear()} QuickHire. {tr('appTagline', 'Rural work and workforce management, made simple.')}</p><p className="mx-auto mt-2 max-w-3xl text-xs">{tr('publicDisclaimer', 'QuickHire is an independent employment platform and is not a Government of India or State Government website. Government helpline numbers are provided as public information.')}</p></footer>
       <div className="fixed bottom-4 right-4 z-40"><VoiceAssistanceToggle currentLang={currentLang} /></div>
     </div>
   );
