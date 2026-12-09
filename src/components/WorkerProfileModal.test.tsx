@@ -498,15 +498,18 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
 
     const mockFrom = vi.fn().mockImplementation((table: string) => {
       if (table === 'profiles') {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn((...args: unknown[]) => { profileEqCalls.push(args); return this; }),
-          maybeSingle: vi.fn().mockResolvedValue({ data: existingProfile, error: null }),
-          upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
-            profileUpserts.push(payload);
-            return Promise.resolve({ data: payload, error: null });
-          }),
-        };
+        const profileBuilder: Record<string, unknown> = {};
+        profileBuilder.select = vi.fn(() => profileBuilder);
+        profileBuilder.eq = vi.fn((...args: unknown[]) => {
+          profileEqCalls.push(args);
+          return profileBuilder;
+        });
+        profileBuilder.maybeSingle = vi.fn().mockResolvedValue({ data: existingProfile, error: null });
+        profileBuilder.upsert = vi.fn().mockImplementation((payload: Record<string, unknown>) => {
+          profileUpserts.push(payload);
+          return Promise.resolve({ data: payload, error: null });
+        });
+        return profileBuilder;
       }
       if (table === 'workers') {
         return {
