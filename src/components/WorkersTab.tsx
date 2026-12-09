@@ -499,13 +499,15 @@ export function WorkersTab({
             </button>
           )}
 
-          <button
-            onClick={onRegisterSkillProfile}
-            className="px-4 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-2xs"
-          >
-            <PlusCircle className="w-4 h-4 text-brand-600" />
-            <span>{t('registerSkillProfile')}</span>
-          </button>
+          {!canManageAssistedProfiles && (
+            <button
+              onClick={onRegisterSkillProfile}
+              className="px-4 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-2xs"
+            >
+              <PlusCircle className="w-4 h-4 text-brand-600" />
+              <span>{t('registerSkillProfile')}</span>
+            </button>
+          )}
         </div>
       </div>
 
