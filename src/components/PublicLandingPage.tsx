@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2, BriefcaseBusiness, ClipboardCheck, Wallet, Search, UserRoundCheck, CalendarCheck, Bell, Languages, CircleCheck } from 'lucide-react';
+import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2, BriefcaseBusiness, ClipboardCheck, Wallet, Search, UserRoundCheck, CalendarCheck, Bell, Languages, CircleCheck, Phone, Siren, HeartHandshake } from 'lucide-react';
 import { VoiceAssistanceToggle } from './VoiceAssistanceToggle';
 
 interface PublicLandingPageProps {
@@ -32,6 +32,14 @@ export function PublicLandingPage({
   return (
     <div className="min-h-screen bg-[#fbfcf8] text-[#102a43] font-sans">
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="border-b border-slate-200 bg-[#102a43] px-5 py-2 text-xs font-semibold text-white sm:px-8 lg:px-12">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
+            <span className="tracking-wide">QuickHire | Public employment and worker support portal</span>
+            <a href="tel:112" className="inline-flex items-center gap-2 rounded-full bg-[#b42318] px-3 py-1.5 font-extrabold text-white hover:bg-[#912018]" aria-label="Call national emergency helpline 112">
+              <Siren className="h-3.5 w-3.5" /> Emergency help: 112
+            </a>
+          </div>
+        </div>
         <div className="mx-auto flex min-h-[88px] max-w-[1440px] items-center justify-between gap-6 px-5 sm:px-8 lg:px-12">
           <a href="#top" className="flex shrink-0 items-center gap-3" aria-label="QuickHire home">
             <img src="/quickhire-logo.svg" alt="" className="h-14 w-14 rounded-2xl object-contain" />
@@ -209,10 +217,42 @@ export function PublicLandingPage({
           </div>
         </section>
         <section id="faq" className="scroll-mt-28 bg-white py-20"><div className="mx-auto max-w-6xl px-5 sm:px-8"><h2 className="text-3xl font-extrabold">Frequently asked questions</h2><div className="mt-8 grid gap-6 md:grid-cols-2"><div><h3 className="font-bold">Who can use QuickHire?</h3><p className="mt-2 text-slate-600">Rural workers and employers looking to connect around local work opportunities.</p></div><div><h3 className="font-bold">How do I access my dashboard?</h3><p className="mt-2 text-slate-600">Register or log in. QuickHire opens the dashboard associated with your account role.</p></div></div></div></section>
-        <section id="safety" className="scroll-mt-28 bg-[#f2f7f2] py-20"><div className="mx-auto max-w-6xl px-5 sm:px-8"><ShieldCheck className="h-8 w-8 text-green-700" /><h2 className="mt-3 text-3xl font-extrabold">Safety and trust</h2><p className="mt-3 max-w-3xl text-slate-600">QuickHire keeps account access role-based and supports clearer records for work coordination and wage tracking.</p></div></section>
-        <section id="contact" className="scroll-mt-28 px-5 py-20 text-center sm:px-8"><h2 className="text-3xl font-extrabold">Ready to get started?</h2><p className="mt-3 text-slate-600">Create an account or log in to continue to your QuickHire dashboard.</p><div className="mt-7 flex justify-center gap-3"><button onClick={onRegister} className="rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white">Register</button><button onClick={onLogin} className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold">Login</button></div></section>
+        <section id="safety" className="scroll-mt-28 border-y border-slate-200 bg-[#f2f7f2] py-20">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <div className="flex flex-col gap-5 rounded-3xl border border-red-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div className="max-w-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-red-800"><Siren className="h-4 w-4" /> Emergency assistance</div>
+                <h2 className="mt-4 text-2xl font-extrabold text-[#102a43] sm:text-3xl">Need urgent help?</h2>
+                <p className="mt-2 leading-relaxed text-slate-600">For immediate police, fire or medical emergency assistance anywhere in India, call the national emergency number.</p>
+              </div>
+              <a href="tel:112" className="inline-flex shrink-0 items-center justify-center gap-3 rounded-2xl bg-[#b42318] px-7 py-5 text-xl font-extrabold text-white shadow-md transition hover:bg-[#912018]"><Phone className="h-6 w-6" /> Call 112</a>
+            </div>
+            <div className="mt-12">
+              <div className="flex items-center gap-3"><ShieldCheck className="h-8 w-8 text-green-700" /><div><p className="text-xs font-extrabold tracking-[0.18em] text-green-800">SAFETY, SUPPORT & TRUST</p><h2 className="mt-1 text-3xl font-extrabold text-[#102a43]">Government helplines</h2></div></div>
+              <p className="mt-3 max-w-3xl leading-relaxed text-slate-600">Quick access to public helplines. These services are operated by the relevant government agencies, not by QuickHire.</p>
+              <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  ['112', 'National emergency', 'Police, fire and ambulance emergency response.', 'tel:112'],
+                  ['181', 'Women helpline', 'Support and information for women in distress.', 'tel:181'],
+                  ['1098', 'Child helpline', 'Help for children in need of care and protection.', 'tel:1098'],
+                  ['1930', 'Cyber crime helpline', 'Report cyber and online financial fraud.', 'tel:1930'],
+                  ['15100', 'Free legal aid', 'National Legal Services Authority legal aid helpline.', 'tel:15100'],
+                ].map(([number, title, description, href]) => <article key={number} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-2xl font-extrabold tracking-tight text-[#147a43]">{number}</p><h3 className="mt-2 font-bold text-[#102a43]">{title}</h3><p className="mt-2 min-h-[52px] text-sm leading-relaxed text-slate-600">{description}</p><a href={href} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#147a43] px-4 py-2.5 text-sm font-bold text-[#126b3c] hover:bg-green-50"><Phone className="h-4 w-4" /> Call {number}</a></article>)}
+              </div>
+              <p className="mt-5 text-xs leading-relaxed text-slate-500">Helpline availability and coverage may vary by service and location. In an immediate emergency, call 112. QuickHire does not dispatch emergency services or receive these calls.</p>
+            </div>
+          </div>
+        </section>
+        <section id="contact" className="scroll-mt-28 bg-white px-5 py-20 sm:px-8">
+          <div className="mx-auto max-w-6xl">
+            <div className="grid gap-8 rounded-3xl border border-slate-200 bg-[#fbfcf8] p-7 sm:p-10 md:grid-cols-[1fr_auto] md:items-center">
+              <div><p className="text-xs font-extrabold tracking-[0.18em] text-green-800">QUICKHIRE SUPPORT</p><h2 className="mt-3 text-3xl font-extrabold text-[#102a43]">Need help using QuickHire?</h2><p className="mt-3 max-w-2xl leading-relaxed text-slate-600">For account, job, application or platform questions, use Help & Support after signing in. For emergencies, contact the relevant public helpline above—not QuickHire support.</p></div>
+              <div className="flex flex-wrap gap-3"><button onClick={onRegister} className="rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white">Register</button><button onClick={onLogin} className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold text-[#102a43]">Login</button></div>
+            </div>
+          </div>
+        </section>
       </main>
-      <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center text-sm text-slate-500">© {new Date().getFullYear()} QuickHire. Rural work and workforce management, made simple.</footer>
+      <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center text-sm text-slate-500"><p>© {new Date().getFullYear()} QuickHire. Rural work and workforce management, made simple.</p><p className="mx-auto mt-2 max-w-3xl text-xs">QuickHire is an independent employment platform and is not a Government of India or State Government website. Government helpline numbers are provided as public information.</p></footer>
       <div className="fixed bottom-4 right-4 z-40"><VoiceAssistanceToggle currentLang={currentLang} /></div>
     </div>
   );
