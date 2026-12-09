@@ -53,6 +53,7 @@ interface AuthProps {
   currentLang?: string;
   isGate?: boolean;
   initialMode?: 'login' | 'register';
+  initialRole?: 'worker' | 'employer';
   onLoginSuccess?: (user: User, role: 'worker' | 'employer' | 'admin') => void;
   onLangChange?: (lang: string) => void;
 }
@@ -63,6 +64,7 @@ export function Auth({
   currentLang = 'English',
   isGate = false,
   initialMode = 'login',
+  initialRole = 'worker',
   onLoginSuccess,
   onLangChange,
 }: AuthProps) {
@@ -91,7 +93,7 @@ export function Auth({
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authNotice, setAuthNotice] = useState('');
-  const [selectedRole, setSelectedRole] = useState<'worker' | 'employer'>('worker');
+  const [selectedRole, setSelectedRole] = useState<'worker' | 'employer'>(initialRole);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [publicInfoDialog, setPublicInfoDialog] = useState<{
     kind: 'role' | 'feature';
