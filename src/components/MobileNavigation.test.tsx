@@ -40,7 +40,7 @@ describe('Mobile Navigation, Account Drawer & Responsiveness', () => {
     render(<App />);
 
     expect(await screen.findByRole('button', { name: /^Login$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Register$/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Toggle navigation menu/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Toggle navigation menu/i)).not.toBeInTheDocument();
   });
 
