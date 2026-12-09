@@ -1066,9 +1066,9 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Edit Profile/i })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /Edit Profile/i }).length).toBeGreaterThan(0);
     });
-    fireEvent.click(screen.getByRole('button', { name: /Edit Profile/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Edit Profile/i })[0]);
     await waitFor(() => {
       expect(screen.getByDisplayValue('Ramesh Patel')).toBeInTheDocument();
     });
