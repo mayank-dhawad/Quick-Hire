@@ -380,7 +380,8 @@ export function Auth({
       }
       const failureMessage = err instanceof Error ? err.message : '';
       setAuthError(
-        failureMessage.toLowerCase().includes('account is suspended')
+        failureMessage.toLowerCase().includes('account is suspended') ||
+        failureMessage.toLowerCase().includes('account role could not be verified')
           ? failureMessage
           : 'Your sign-in was verified, but QuickHire could not finish setting up your profile. Please try again. If this continues, contact support.'
       );
