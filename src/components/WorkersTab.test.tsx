@@ -191,7 +191,7 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
       }],
       error: null,
     });
-    vi.mocked(supabase.from).mockReturnValue(profileBuilder as unknown as ReturnType<typeof supabase.from>);
+    vi.mocked(supabase.from).mockImplementationOnce(() => profileBuilder as unknown as ReturnType<typeof supabase.from>);
 
     const onCreate = vi.fn();
     const onEdit = vi.fn();
