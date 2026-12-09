@@ -1022,10 +1022,11 @@ export default function App() {
     };
   }, [fetchOpenJobs, fetchEquipment, safeSetUser]);
 
-  // Employers land in their existing jobs/work management dashboard rather than
-  // the worker-oriented Home tab. Workers retain the existing worker home experience.
+  // After authentication (including restored sessions), both citizen roles enter
+  // the role-aware DashboardTab. DashboardTab selects its worker or employer view
+  // from the verified profile role; administrators use the separate /admin suite.
   useEffect(() => {
-    if (user && userRole === 'employer' && activeTab === 'home') {
+    if (user && (userRole === 'worker' || userRole === 'employer') && activeTab === 'home') {
       setActiveTab('my-jobs');
     }
   }, [user, userRole, activeTab]);
@@ -1424,7 +1425,7 @@ export default function App() {
               onLoginSuccess={(loggedInUser, role) => {
                 safeSetUser(loggedInUser);
                 setUserRole(role);
-                setActiveTab('home');
+                setActiveTab(role === 'admin' ? 'home' : 'my-jobs');
                 void fetchUserData(loggedInUser, true);
                 setIsLoginOpen(false);
                 if (role === 'admin') {
