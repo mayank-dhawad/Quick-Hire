@@ -176,6 +176,53 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
     vi.clearAllMocks();
   });
 
+  it('lists employer-owned assisted profiles and opens the selected profile for editing', async () => {
+    const profileBuilder: Record<string, unknown> = {};
+    profileBuilder.select = vi.fn(() => profileBuilder);
+    profileBuilder.eq = vi.fn(() => profileBuilder);
+    profileBuilder.order = vi.fn().mockResolvedValue({
+      data: [{
+        id: 'assisted-worker-1',
+        full_name: 'Shivaji Rao',
+        phone_number: '+919123456789',
+        category: 'Agriculture',
+        location: 'Satara',
+        created_at: '2026-12-01T10:00:00Z',
+      }],
+      error: null,
+    });
+    vi.mocked(supabase.from).mockReturnValue(profileBuilder as unknown as ReturnType<typeof supabase.from>);
+
+    const onCreate = vi.fn();
+    const onEdit = vi.fn();
+    render(
+      <WorkersTab
+        workersLoading={false}
+        selectedCategory="All"
+        onSelectCategory={vi.fn()}
+        searchQuery=""
+        onSearchQueryChange={vi.fn()}
+        filteredWorkers={[]}
+        user={mockUser}
+        onRequireLogin={vi.fn()}
+        onRegisterSkillProfile={vi.fn()}
+        onOpenWorkerDiscovery={vi.fn()}
+        canManageAssistedProfiles={true}
+        onCreateAssistedProfile={onCreate}
+        onEditAssistedProfile={onEdit}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Shivaji Rao')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add assisted worker/i }));
+    expect(onCreate).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    expect(onEdit).toHaveBeenCalledWith('assisted-worker-1');
+  });
+
   it('renders all workers normally when no location search or radius filter is active', () => {
     render(
       <WorkersTab
