@@ -442,6 +442,7 @@ export function PublicLandingPage({
 
   const sections = [
     { label: tr('publicNavAbout', 'About'), id: 'about' },
+    { label: tr('publicFaqWho', 'Who can use QuickHire?'), id: 'community' },
     { label: tr('publicNavHow', 'How It Works'), id: 'how-it-works' },
     { label: tr('publicNavFeatures', 'Features'), id: 'features' },
     { label: tr('publicNavFaq', 'FAQ'), id: 'faq' },
@@ -492,7 +493,7 @@ export function PublicLandingPage({
 
       <main id="top">
         <section className="relative overflow-hidden bg-gradient-to-r from-white via-[#fbfcf8] to-[#eaf5eb]">
-          <div className="mx-auto grid min-h-[720px] max-w-[1440px] items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.12fr_0.88fr] lg:px-12 lg:py-20">
+          <div className="mx-auto grid min-h-[640px] max-w-[1440px] items-center gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[1.12fr_0.88fr] lg:px-12 lg:py-16">
             <div className="relative z-10">
               <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2.5 text-xs font-extrabold tracking-[0.16em] text-[#147a43] shadow-sm sm:text-sm">
                 <span className="h-2.5 w-2.5 rounded-full bg-green-600" />
@@ -559,6 +560,34 @@ export function PublicLandingPage({
               <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Users className="h-7 w-7 text-green-700" /><h3 className="mt-3 font-bold">{tr('publicWorkerTitle', 'For workers')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideJobsDescription', 'Find nearby work, apply and keep a record of completed jobs.')}</p></article>
               <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Building2 className="h-7 w-7 text-[#c7781b]" /><h3 className="mt-3 font-bold">{tr('publicEmployerTitle', 'For employers')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideEmployerDescription', 'Post work, connect with local people and coordinate assignments.')}</p></article>
               <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ClipboardCheck className="h-7 w-7 text-[#102a43]" /><h3 className="mt-3 font-bold">{tr('publicFeatureWages', 'Clear records')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideWagesDescription', 'Keep job, application and wage information together.')}</p></article>
+            </div>
+          </div>
+        </section>
+        <section id="community" className="scroll-mt-28 border-b border-slate-200 bg-white px-5 py-16 sm:px-8">
+          <div className="mx-auto max-w-6xl">
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-[#fbfcf8] shadow-sm">
+              <div className="h-1.5 bg-gradient-to-r from-[#ed8b23] via-white to-[#16834a]" aria-hidden="true" />
+              <div className="grid gap-8 p-6 sm:p-9 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+                <div>
+                  <p className="text-xs font-extrabold tracking-[0.18em] text-green-800">{tr('publicFaqWho', 'Who can use QuickHire?')}</p>
+                  <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[#102a43] sm:text-4xl">{tr('publicAboutBody', 'Local work. Clearer connections.')}</h2>
+                  <p className="mt-4 leading-relaxed text-slate-600">{tr('publicFaqWhoAnswer', 'Farmers, construction workers, masons, drivers, painters, plumbers, shop owners and people who need workers.')}</p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <article className="rounded-2xl border border-green-200 bg-white p-5">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-800"><Users className="h-6 w-6" /></div>
+                    <h3 className="mt-3 font-bold text-[#102a43]">{tr('publicWorkerTitle', 'For workers')}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideJobsDescription', 'Find nearby work, apply and keep a record of completed jobs.')}</p>
+                    <button type="button" onClick={onRegister} className="mt-4 inline-flex items-center gap-2 font-bold text-green-800 hover:text-green-950">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
+                  </article>
+                  <article className="rounded-2xl border border-amber-200 bg-white p-5">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-800"><Building2 className="h-6 w-6" /></div>
+                    <h3 className="mt-3 font-bold text-[#102a43]">{tr('publicEmployerTitle', 'For employers')}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideEmployerDescription', 'Post work, connect with local people and coordinate assignments.')}</p>
+                    <button type="button" onClick={onRegister} className="mt-4 inline-flex items-center gap-2 font-bold text-amber-800 hover:text-amber-950">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
+                  </article>
+                </div>
+              </div>
             </div>
           </div>
         </section>
