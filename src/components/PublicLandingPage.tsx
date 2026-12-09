@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2, BriefcaseBusiness, ClipboardCheck, Wallet, Search, UserRoundCheck, CalendarCheck, Bell, Languages, ChevronRight, CircleCheck } from 'lucide-react';
 import { VoiceAssistanceToggle } from './VoiceAssistanceToggle';
 
 interface PublicLandingPageProps {
@@ -17,6 +17,9 @@ export function PublicLandingPage({
   onLogin,
   onRegister,
 }: PublicLandingPageProps) {
+  const [journeyRole, setJourneyRole] = useState<'worker' | 'employer'>('worker');
+  const [featureRole, setFeatureRole] = useState<'worker' | 'employer' | 'shared'>('worker');
+
   const sections = [
     { label: 'About', id: 'about' },
     { label: 'How It Works', id: 'how-it-works' },
@@ -125,25 +128,81 @@ export function PublicLandingPage({
           <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Local work. Clearer connections.</h2>
           <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-600">QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.</p>
         </section>
-        <section id="how-it-works" className="scroll-mt-28 bg-white py-20">
+        <section id="how-it-works" className="scroll-mt-28 bg-white py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">GET STARTED</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">How it works</h2>
-            <div className="mt-10 grid gap-5 md:grid-cols-3">
-              {[
-                ['01', 'Create your account', 'Register and choose the role that matches how you use QuickHire.'],
-                ['02', 'Connect locally', 'Workers discover opportunities and employers find local talent.'],
-                ['03', 'Coordinate work', 'Manage assignments and keep work and wage records together.'],
-              ].map(([number, title, description]) => <article key={number} className="rounded-2xl border border-slate-200 bg-[#fbfcf8] p-6"><span className="text-sm font-extrabold text-green-700">{number}</span><h3 className="mt-3 text-xl font-bold">{title}</h3><p className="mt-2 leading-relaxed text-slate-600">{description}</p></article>)}
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">A SIMPLE JOURNEY</p>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">How QuickHire works</h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">Choose how you use QuickHire and explore the steps. No complicated process—just a clear path from joining to getting work done.</p>
+              <div className="mt-7 inline-flex rounded-2xl bg-slate-100 p-1.5" role="group" aria-label="Choose your QuickHire journey">
+                <button type="button" onClick={() => setJourneyRole('worker')} aria-pressed={journeyRole === 'worker'} className={`rounded-xl px-5 py-3 text-sm font-bold transition ${journeyRole === 'worker' ? 'bg-[#102a43] text-white shadow' : 'text-slate-600 hover:bg-white'}`}>I’m a worker</button>
+                <button type="button" onClick={() => setJourneyRole('employer')} aria-pressed={journeyRole === 'employer'} className={`rounded-xl px-5 py-3 text-sm font-bold transition ${journeyRole === 'employer' ? 'bg-[#102a43] text-white shadow' : 'text-slate-600 hover:bg-white'}`}>I’m an employer</button>
+              </div>
+            </div>
+            <div className="mt-12 grid gap-7 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
+              <div className="rounded-3xl bg-[#102a43] p-7 text-white sm:p-8">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-[#8bd0a6]">{journeyRole === 'worker' ? <Users className="h-6 w-6" /> : <Building2 className="h-6 w-6 text-[#f5b45f]" />}</div>
+                <p className="mt-6 text-xs font-extrabold tracking-[0.18em] text-[#f5b45f]">{journeyRole === 'worker' ? 'FOR WORKERS' : 'FOR EMPLOYERS'}</p>
+                <h3 className="mt-2 text-2xl font-extrabold">{journeyRole === 'worker' ? 'Find work that fits your skills.' : 'Find people and manage work with clarity.'}</h3>
+                <p className="mt-3 leading-relaxed text-slate-300">{journeyRole === 'worker' ? 'Build your profile, explore local opportunities and keep your work records together.' : 'Create job opportunities, connect with local workers and keep assignments and wage records organised.'}</p>
+                <button type="button" onClick={onRegister} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#102a43] hover:bg-slate-100">Get started <ArrowRight className="h-4 w-4" /></button>
+              </div>
+              <div className="space-y-3">
+                {(journeyRole === 'worker' ? [
+                  ['01', 'Create your worker profile', 'Add your skills, experience and location so employers can understand the work you can do.', Users],
+                  ['02', 'Explore local jobs', 'Browse opportunities and review the work, location, dates and wage details.', Search],
+                  ['03', 'Apply and get selected', 'Send an application and follow its status as the employer reviews it.', ClipboardCheck],
+                  ['04', 'Complete work and track records', 'Follow your assignments and review completed work and recorded wages.', Wallet],
+                ] : [
+                  ['01', 'Set up your employer profile', 'Add your organisation or business details so workers know who is offering the job.', Building2],
+                  ['02', 'Post a clear job', 'Describe the work, location, dates, required skills and wage information.', BriefcaseBusiness],
+                  ['03', 'Review and select workers', 'Review applications and choose workers for your assignment.', UserRoundCheck],
+                  ['04', 'Coordinate and record work', 'Manage assignments and keep completion and wage records organised.', CalendarCheck],
+                ]).map(([number, title, description, Icon]) => (
+                  <article key={number as string} className="flex gap-4 rounded-2xl border border-slate-200 bg-[#fbfcf8] p-5 sm:p-6">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700"><Icon className="h-5 w-5" /></div>
+                    <div><p className="text-xs font-extrabold tracking-widest text-green-700">STEP {number}</p><h4 className="mt-1 text-lg font-bold">{title as string}</h4><p className="mt-1 leading-relaxed text-slate-600">{description as string}</p></div>
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         </section>
-        <section id="features" className="mx-auto max-w-6xl scroll-mt-28 px-5 py-20 sm:px-8">
-          <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">PLATFORM FEATURES</p>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Tools for both sides of local work</h2>
-          <div className="mt-9 grid gap-5 md:grid-cols-2">
-            <article className="rounded-2xl border border-slate-200 p-6"><Users className="h-7 w-7 text-green-700" /><h3 className="mt-4 text-xl font-bold">For workers</h3><p className="mt-2 text-slate-600">Discover local work opportunities and keep track of assignments and work history.</p></article>
-            <article className="rounded-2xl border border-slate-200 p-6"><Building2 className="h-7 w-7 text-amber-600" /><h3 className="mt-4 text-xl font-bold">For employers</h3><p className="mt-2 text-slate-600">Find local workers, coordinate jobs and maintain clearer wage and work records.</p></article>
+        <section id="features" className="scroll-mt-28 bg-[#f5f8f5] py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">MADE FOR EVERYDAY WORK</p>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Explore QuickHire features</h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">Select a role to see the tools available. Each feature is designed to make work easier to find, organise and follow.</p>
+              <div className="mt-7 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter features by role">
+                {([{id:'worker',label:'For workers'},{id:'employer',label:'For employers'},{id:'shared',label:'For everyone'}] as const).map(option => <button type="button" key={option.id} onClick={() => setFeatureRole(option.id)} aria-pressed={featureRole === option.id} className={`rounded-full border px-5 py-2.5 text-sm font-bold transition ${featureRole === option.id ? 'border-[#102a43] bg-[#102a43] text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-[#102a43]'}`}>{option.label}</button>)}
+              </div>
+            </div>
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {(featureRole === 'worker' ? [
+                ['Find local jobs', 'Explore available opportunities and review job details before applying.', Search],
+                ['Manage applications', 'Keep track of applications and their progress.', ClipboardCheck],
+                ['Work history', 'See your completed assignments and previous work records.', BriefcaseBusiness],
+                ['Earnings records', 'Review wage information and payment records available to your account.', Wallet],
+                ['Worker profile', 'Maintain your skills, experience, location and availability.', Users],
+              ] : featureRole === 'employer' ? [
+                ['Post job opportunities', 'Create job listings with work details, location, dates and wage information.', BriefcaseBusiness],
+                ['Find local workers', 'Explore worker profiles and the skills and availability they share.', Search],
+                ['Review applications', 'Manage applications and select workers for your jobs.', UserRoundCheck],
+                ['Manage assignments', 'Keep track of workers assigned to your jobs and work progress.', CalendarCheck],
+                ['Wage records', 'Maintain clear records of agreed wages and payment status.', Wallet],
+              ] : [
+                ['Notifications', 'Receive relevant updates about applications, assignments and account activity.', Bell],
+                ['Language support', 'Use the platform with the language options provided by QuickHire.', Languages],
+                ['Account and profile', 'Manage your account details and the information associated with your role.', Users],
+                ['Help and support', 'Find guidance and a way to get help when something is not clear.', ShieldCheck],
+              ]).map(([title, description, Icon]) => <article key={title as string} className="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:border-green-300 hover:shadow-lg"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700"><Icon className="h-5 w-5" /></div><h3 className="mt-4 text-lg font-bold">{title as string}</h3><p className="mt-2 leading-relaxed text-slate-600">{description as string}</p><div className="mt-5 flex items-center gap-2 text-sm font-bold text-green-700">Explore this feature <ChevronRight className="h-4 w-4 transition group-hover:translate-x-1" /></div></article>)}
+            </div>
+            <div className="mt-9 rounded-2xl border border-green-200 bg-white p-5 text-center sm:p-6">
+              <p className="font-semibold text-[#102a43]">Ready to use QuickHire?</p>
+              <p className="mt-1 text-sm text-slate-600">Create an account and continue to the dashboard designed for your role.</p>
+              <button type="button" onClick={onRegister} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#102a43] px-5 py-3 font-bold text-white hover:bg-[#1a3d60]">Register now <ArrowRight className="h-4 w-4" /></button>
+            </div>
           </div>
         </section>
         <section id="faq" className="scroll-mt-28 bg-white py-20"><div className="mx-auto max-w-6xl px-5 sm:px-8"><h2 className="text-3xl font-extrabold">Frequently asked questions</h2><div className="mt-8 grid gap-6 md:grid-cols-2"><div><h3 className="font-bold">Who can use QuickHire?</h3><p className="mt-2 text-slate-600">Rural workers and employers looking to connect around local work opportunities.</p></div><div><h3 className="font-bold">How do I access my dashboard?</h3><p className="mt-2 text-slate-600">Register or log in. QuickHire opens the dashboard associated with your account role.</p></div></div></div></section>
