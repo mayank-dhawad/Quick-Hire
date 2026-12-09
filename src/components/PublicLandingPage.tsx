@@ -25,7 +25,7 @@ export function PublicLandingPage({
     "STEP": "चरण",
     "Get started": "शुरू करें",
     "QUICKHIRE RURAL EMPLOYMENT PLATFORM": "क्विकहायर ग्रामीण रोजगार मंच",
-    "{tr('publicPlatformIdentity', 'QuickHire | Independent rural employment platform')}": "QuickHire | स्वतंत्र ग्रामीण रोजगार मंच",
+    "QuickHire | Independent rural employment platform": "QuickHire | स्वतंत्र ग्रामीण रोजगार मंच",
     "QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.": "QuickHire ग्रामीण श्रमिकों और नियोक्ताओं को काम के अवसर खोजने, काम का समन्वय करने और रिकॉर्ड रखने के लिए एक मंच पर जोड़ता है।",
     "Language": "भाषा",
     "How to use": "कैसे उपयोग करें",
@@ -105,7 +105,7 @@ export function PublicLandingPage({
     "STEP": "टप्पा",
     "Get started": "सुरू करा",
     "QUICKHIRE RURAL EMPLOYMENT PLATFORM": "QuickHire ग्रामीण रोजगार मंच",
-    "{tr('publicPlatformIdentity', 'QuickHire | Independent rural employment platform')}": "QuickHire | स्वतंत्र ग्रामीण रोजगार मंच",
+    "QuickHire | Independent rural employment platform": "QuickHire | स्वतंत्र ग्रामीण रोजगार मंच",
     "QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.": "QuickHire ग्रामीण कामगार आणि नियोक्त्यांना कामाच्या संधी शोधण्यासाठी, कामाचे नियोजन करण्यासाठी आणि नोंदी ठेवण्यासाठी जोडते.",
     "Language": "भाषा",
     "How to use": "वापरण्याची पद्धत",
@@ -185,7 +185,7 @@ export function PublicLandingPage({
     "STEP": "ধাপ",
     "Get started": "শুরু করুন",
     "QUICKHIRE RURAL EMPLOYMENT PLATFORM": "QuickHire গ্রামীণ কর্মসংস্থান প্ল্যাটফর্ম",
-    "{tr('publicPlatformIdentity', 'QuickHire | Independent rural employment platform')}": "QuickHire | স্বাধীন গ্রামীণ কর্মসংস্থান প্ল্যাটফর্ম",
+    "QuickHire | Independent rural employment platform": "QuickHire | স্বাধীন গ্রামীণ কর্মসংস্থান প্ল্যাটফর্ম",
     "QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.": "QuickHire গ্রামীণ কর্মী ও নিয়োগকর্তাদের কাজের সুযোগ খোঁজা, কাজের সমন্বয় এবং রেকর্ড রাখার জন্য একত্র করে।",
     "Language": "ভাষা",
     "How to use": "কীভাবে ব্যবহার করবেন",
@@ -265,7 +265,7 @@ export function PublicLandingPage({
     "STEP": "దశ",
     "Get started": "ప్రారంభించండి",
     "QUICKHIRE RURAL EMPLOYMENT PLATFORM": "QuickHire గ్రామీణ ఉపాధి వేదిక",
-    "{tr('publicPlatformIdentity', 'QuickHire | Independent rural employment platform')}": "QuickHire | స్వతంత్ర గ్రామీణ ఉపాధి వేదిక",
+    "QuickHire | Independent rural employment platform": "QuickHire | స్వతంత్ర గ్రామీణ ఉపాధి వేదిక",
     "QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.": "QuickHire గ్రామీణ కార్మికులు మరియు యజమానులను పని అవకాశాలు, పనుల సమన్వయం, రికార్డుల కోసం ఒకే వేదికపై కలుపుతుంది.",
     "Language": "భాష",
     "How to use": "ఎలా ఉపయోగించాలి",
@@ -426,7 +426,17 @@ export function PublicLandingPage({
   }
 };
   const locale = currentLang.includes('हिंदी') ? 'हिंदी (Hindi)' : currentLang.includes('मराठी') ? 'मराठी (Marathi)' : currentLang.includes('বাংলা') ? 'বাংলা (Bengali)' : currentLang.includes('తెలుగు') ? 'తెలుగు (Telugu)' : 'English';
-  const tr = (key: string, fallback: string) => extraPublicCopy[locale]?.[fallback] || publicCopy[locale]?.[fallback] || getTranslation(currentLang, key) || fallback;
+  const publicFallbacks: Record<string, string> = {
+    publicPlatformTitle: 'Connecting rural talent with local opportunities',
+    publicAboutDescription: 'QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.',
+  };
+  const tr = (key: string, fallback: string) => {
+    const resolvedFallback = publicFallbacks[key] || (fallback === key ? publicFallbacks[fallback] : fallback) || fallback;
+    const localCopy = extraPublicCopy[locale]?.[resolvedFallback] || publicCopy[locale]?.[resolvedFallback];
+    if (localCopy) return localCopy;
+    const translated = getTranslation(currentLang, key);
+    return translated !== key ? translated : resolvedFallback;
+  };
   const [journeyRole, setJourneyRole] = useState<'worker' | 'employer'>('worker');
   const [featureRole, setFeatureRole] = useState<'worker' | 'employer' | 'shared'>('worker');
 
