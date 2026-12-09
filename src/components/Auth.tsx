@@ -52,6 +52,7 @@ interface AuthProps {
   onClose?: () => void;
   currentLang?: string;
   isGate?: boolean;
+  initialMode?: 'login' | 'register';
   onLoginSuccess?: (user: User, role: 'worker' | 'employer' | 'admin') => void;
   onLangChange?: (lang: string) => void;
 }
@@ -61,6 +62,7 @@ export function Auth({
   onClose,
   currentLang = 'English',
   isGate = false,
+  initialMode = 'login',
   onLoginSuccess,
   onLangChange,
 }: AuthProps) {
@@ -80,7 +82,7 @@ export function Auth({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(initialMode === 'register');
   const [isPublicAuthOpen, setIsPublicAuthOpen] = useState(false);
   const [showForgotBox, setShowForgotBox] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
