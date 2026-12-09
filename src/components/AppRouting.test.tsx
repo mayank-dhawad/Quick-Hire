@@ -49,7 +49,9 @@ describe('QuickHire Application Routing & Access Isolation', () => {
     expect(window.location.pathname).toBe('/');
 
     // User/Worker Login button must be visible in public navigation
-    expect(screen.getByRole('button', { name: /^Login$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Login$/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: /^Register$/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { name: /Connecting rural talent with local opportunities/i })).toBeInTheDocument();
 
     // Must NOT render Admin Security Portal or Admin Dashboard suite
     expect(screen.queryByText(/Administrator Authentication/i)).not.toBeInTheDocument();
