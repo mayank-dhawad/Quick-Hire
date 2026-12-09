@@ -761,6 +761,13 @@ export default function App() {
           return;
         }
 
+        // Never silently interpret an unknown database role as a worker account.
+        if (profile.role !== 'worker' && profile.role !== 'employer') {
+          await supabase.auth.signOut();
+          showToast('Your QuickHire account role could not be verified. Please contact support.', 'error');
+          return;
+        }
+
         setCanManageRentals(Boolean(profile.can_manage_rentals));
 
         if (profile?.role === 'employer') {
@@ -2239,17 +2246,19 @@ export default function App() {
               </button>
             ) : (
               <>
-            {/* Tab 1: Home / Portal Overview */}
-            <button
-              onClick={() => setActiveTab('home')}
-              className={`px-3.5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap qh-interactive border-b-4 flex items-center gap-2 shrink-0 ${activeTab === 'home'
-                  ? 'border-b-[#f28c28] bg-white/15 text-white'
-                  : 'border-b-transparent text-slate-200 hover:text-white hover:bg-white/10'
-                }`}
-            >
-              <EmojiIcon name="landmark" className="h-4 w-4" />
-              <span>{t('tabHome')}</span>
-            </button>
+            {/* Workers use the public job feed as Home; employers land on their dashboard. */}
+            {userRole === 'worker' && (
+              <button
+                onClick={() => setActiveTab('home')}
+                className={`px-3.5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap qh-interactive border-b-4 flex items-center gap-2 shrink-0 ${activeTab === 'home'
+                    ? 'border-b-[#f28c28] bg-white/15 text-white'
+                    : 'border-b-transparent text-slate-200 hover:text-white hover:bg-white/10'
+                  }`}
+              >
+                <EmojiIcon name="landmark" className="h-4 w-4" />
+                <span>{t('tabHome')}</span>
+              </button>
+            )}
 
 {(userRole === 'employer' || userRole === 'admin') && (
 
@@ -2439,28 +2448,32 @@ export default function App() {
                 </div>
               ) : (
               <div className="space-y-1 pt-1">
-                <button
-                  onClick={() => {
-                    setActiveTab('home');
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'home' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                >
-                  <EmojiIcon name="landmark" className="h-4 w-4" />
-                  <span>{t('tabHome')}</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setActiveTab('workers');
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'workers' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                >
-                  <EmojiIcon name="users" className="h-4 w-4" />
-                  <span>{t('tabWorkers')}</span>
-                </button>
+                {userRole === 'worker' && (
+                  <button
+                    onClick={() => {
+                      setActiveTab('home');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'home' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
+                      }`}
+                  >
+                    <EmojiIcon name="landmark" className="h-4 w-4" />
+                    <span>{t('tabHome')}</span>
+                  </button>
+                )}
+                {(userRole === 'employer' || userRole === 'admin') && (
+                  <button
+                    onClick={() => {
+                      setActiveTab('workers');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'workers' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
+                      }`}
+                  >
+                    <EmojiIcon name="users" className="h-4 w-4" />
+                    <span>{t('tabWorkers')}</span>
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setActiveTab('equipment');
@@ -2472,17 +2485,19 @@ export default function App() {
                   <EmojiIcon name="tractor" className="h-4 w-4" />
                   <span>{t('tabEquipment')}</span>
                 </button>
-                <button
-                  onClick={() => {
-                    setActiveTab('post-job');
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'post-job' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                >
-                  <EmojiIcon name="clipboard" className="h-4 w-4" />
-                  <span>{t('tabPostJob')}</span>
-                </button>
+                {(userRole === 'employer' || userRole === 'admin') && (
+                  <button
+                    onClick={() => {
+                      setActiveTab('post-job');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'post-job' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
+                      }`}
+                  >
+                    <EmojiIcon name="clipboard" className="h-4 w-4" />
+                    <span>{t('tabPostJob')}</span>
+                  </button>
+                )}
                 {userRole !== 'admin' && (
                 <button
                   onClick={() => {
@@ -2603,7 +2618,7 @@ export default function App() {
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="min-h-[45vh]"
             >
-          {activeTab === 'home' && userRole !== 'employer' && (
+          {activeTab === 'home' && userRole === 'worker' && (
             <HomeTab
               currentLang={currentLang}
               onNavigateTab={(tab) => setActiveTab(tab as ActiveTab)}
@@ -3030,17 +3045,19 @@ export default function App() {
         className={!user ? 'hidden' : 'md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95 backdrop-blur-md border-t border-[#f28c28]/50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.25)]'}
       >
         <div className="grid grid-cols-5 h-16 items-center px-1">
-          {/* 1. Home */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('home')}
-            className={`flex flex-col items-center justify-center h-full py-1 transition-colors cursor-pointer ${
-              activeTab === 'home' ? 'text-[#f28c28] font-bold' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <EmojiIcon name="landmark" className="h-5 w-5" />
-            <span className="text-[10px] mt-1 font-medium tracking-tight">{t('tabHome')}</span>
-          </button>
+          {/* Worker home is the public job feed; employers use their dashboard as the landing tab. */}
+          {userRole === 'worker' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('home')}
+              className={`flex flex-col items-center justify-center h-full py-1 transition-colors cursor-pointer ${
+                activeTab === 'home' ? 'text-[#f28c28] font-bold' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <EmojiIcon name="landmark" className="h-5 w-5" />
+              <span className="text-[10px] mt-1 font-medium tracking-tight">{t('tabHome')}</span>
+            </button>
+          )}
 
           {(userRole === 'employer' || userRole === 'admin') && (
 
@@ -3095,7 +3112,16 @@ export default function App() {
             </button>
           )}
 
+          {/* Employers also get a direct Bank shortcut in the bottom bar. */}
+          {userRole === 'employer' && (
+            <button type="button" onClick={() => setActiveTab('bank')} className={`flex flex-col items-center justify-center h-full py-1 transition-colors cursor-pointer ${activeTab === 'bank' ? 'text-[#f28c28] font-bold' : 'text-slate-300 hover:text-white'}`}>
+              <EmojiIcon name="landmark" className="h-5 w-5" />
+              <span className="text-[10px] mt-1 font-medium tracking-tight">{t('tabBank')}</span>
+            </button>
+          )}
+
           {/* 5. Dashboard / Account */}
+          {userRole !== 'admin' && (
           <button
             type="button"
             onClick={() => setActiveTab('my-jobs')}
@@ -3113,6 +3139,7 @@ export default function App() {
               </span>
             )}
           </button>
+          )}
         </div>
       </nav>
 
