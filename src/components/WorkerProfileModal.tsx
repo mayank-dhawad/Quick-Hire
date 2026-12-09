@@ -804,18 +804,18 @@ export function WorkerProfileModal({
 
       if (profileError) throw profileError;
 
-      await supabase
-        .from('workers')
-        .update({ is_available: false })
-        .eq('id', user.id);
-
-      speakText(t('accountDeactivatedSuccess'), currentLang);
-
       if (onDeactivateAccount) {
+        // The app-level handler persists both profile and worker status before sign-out.
         await onDeactivateAccount();
       } else {
+        await supabase
+          .from('workers')
+          .update({ is_available: false })
+          .eq('id', user.id);
         await supabase.auth.signOut();
       }
+
+      speakText(t('accountDeactivatedSuccess'), currentLang);
 
       onClose();
     } catch (err: unknown) {
