@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2, BriefcaseBusiness, ClipboardCheck, Wallet, Search, UserRoundCheck, CalendarCheck, Bell, Languages, CircleCheck, Phone, Siren } from 'lucide-react';
+import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2, BriefcaseBusiness, ClipboardCheck, Wallet, Search, UserRoundCheck, CalendarCheck, Bell, Languages, CircleCheck, Phone } from 'lucide-react';
 import { VoiceAssistanceToggle } from './VoiceAssistanceToggle';
 import { getTranslation } from '../lib/translations';
 
