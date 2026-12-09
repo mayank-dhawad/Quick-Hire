@@ -1059,7 +1059,7 @@ export function DashboardTab({
                       value={claimSecrets[profile.id] || ''}
                       onChange={(event) => setClaimSecrets((current) => ({ ...current, [profile.id]: event.target.value }))}
                       placeholder={t('dashboardOneTimeClaimCode')}
-                      aria-label={`${t('dashboardOneTimeClaimCode')} for ${profile.full_name || t('dashboardPreviousProfileQuestion')}`}
+                      aria-label={t('dashboardOneTimeClaimCode')}
                       className="w-full sm:w-56 rounded-lg border border-slate-200 px-3 py-2.5 text-xs text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                     />
                     <button
