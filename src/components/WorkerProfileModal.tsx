@@ -797,17 +797,16 @@ export function WorkerProfileModal({
     setIsDeactivating(true);
     setFeedbackMsg(null);
     try {
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ account_status: 'deactivated' })
-        .eq('id', user.id);
-
-      if (profileError) throw profileError;
-
       if (onDeactivateAccount) {
-        // The app-level handler persists both profile and worker status before sign-out.
+        // The app-level handler persists profile and worker status before sign-out.
         await onDeactivateAccount();
       } else {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({ account_status: 'deactivated' })
+          .eq('id', user.id);
+        if (profileError) throw profileError;
+
         await supabase
           .from('workers')
           .update({ is_available: false })
