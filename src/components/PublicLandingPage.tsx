@@ -484,7 +484,7 @@ export function PublicLandingPage({
                 {languages.map((language) => <option key={language} value={language}>{language}</option>)}
               </select>
             </label>
-            <button onClick={onRegister} className="rounded-xl border border-[#102a43] bg-white px-4 py-3 text-sm font-bold text-[#102a43] transition hover:bg-slate-50 sm:px-5">{tr('authRegisterTab', 'Register')}</button>
+            <button onClick={() => onRegister()} className="rounded-xl border border-[#102a43] bg-white px-4 py-3 text-sm font-bold text-[#102a43] transition hover:bg-slate-50 sm:px-5">{tr('authRegisterTab', 'Register')}</button>
             <button onClick={onLogin} className="rounded-xl bg-[#102a43] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1a3d60] sm:px-5">{tr('authLoginTab', 'Login')}</button>
           </div>
         </div>
@@ -505,7 +505,7 @@ export function PublicLandingPage({
                 {tr('publicHeroBody', 'QuickHire brings workers and employers together to discover work, connect locally and manage assignments with clearer records.')}
               </p>
               <div className="mt-10 flex flex-wrap gap-3.5">
-                <button onClick={onRegister} className="inline-flex items-center gap-3 rounded-2xl bg-[#102a43] px-7 py-4 text-base font-bold text-white shadow-lg shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-[#1a3d60]">
+                <button onClick={() => onRegister()} className="inline-flex items-center gap-3 rounded-2xl bg-[#102a43] px-7 py-4 text-base font-bold text-white shadow-lg shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-[#1a3d60]">
                   {tr('authRegisterTab', 'Register')} <ArrowRight className="h-5 w-5" />
                 </button>
                 <button onClick={onLogin} className="rounded-2xl border border-slate-300 bg-white px-7 py-4 text-base font-bold text-[#102a43] transition hover:bg-slate-50">{tr('authLoginTab', 'Login')}</button>
@@ -595,7 +595,7 @@ export function PublicLandingPage({
                 <p className="mt-6 text-xs font-extrabold tracking-[0.18em] text-[#f5b45f]">{journeyRole === 'worker' ? tr('publicWorkerLabel', 'FOR WORKERS') : tr('publicEmployerLabel', 'FOR EMPLOYERS')}</p>
                 <h3 className="mt-2 text-2xl font-extrabold">{journeyRole === 'worker' ? tr('publicGuideWorkerDescription', 'Find work that fits your skills.') : tr('publicGuideEmployerDescription', 'Find people and manage work with clarity.')}</h3>
                 <p className="mt-3 leading-relaxed text-slate-300">{journeyRole === 'worker' ? tr('publicGuideWorkerDescription', 'Build your profile, explore local opportunities and keep your work records together.') : tr('publicGuideEmployerDescription', 'Create job opportunities, connect with local workers and keep assignments and wage records organised.')}</p>
-                <button type="button" onClick={onRegister} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#102a43] hover:bg-slate-100">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
+                <button type="button" onClick={() => onRegister()} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#102a43] hover:bg-slate-100">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
               </div>
               <div className="space-y-3">
                 {(journeyRole === 'worker' ? [
@@ -654,7 +654,7 @@ export function PublicLandingPage({
             <div className="mt-9 rounded-2xl border border-green-200 bg-white p-5 text-center sm:p-6">
               <p className="font-semibold text-[#102a43]">{tr('publicExplore', 'Ready to get started?')}</p>
               <p className="mt-1 text-sm text-slate-600">{tr('publicTrustSummary', 'Join QuickHire to find work or hire workers.')}</p>
-              <button type="button" onClick={onRegister} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#102a43] px-5 py-3 font-bold text-white hover:bg-[#1a3d60]">{tr('publicExplore', 'Join now')} <ArrowRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => onRegister()} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#102a43] px-5 py-3 font-bold text-white hover:bg-[#1a3d60]">{tr('publicExplore', 'Join now')} <ArrowRight className="h-4 w-4" /></button>
             </div>
           </div>
         </section>
@@ -689,7 +689,7 @@ export function PublicLandingPage({
           <div className="mx-auto max-w-6xl">
             <div className="grid gap-8 rounded-3xl border border-slate-200 bg-[#fbfcf8] p-7 sm:p-10 md:grid-cols-[1fr_auto] md:items-center">
               <div><p className="text-xs font-extrabold tracking-[0.18em] text-green-800">{tr('publicContactTitle', 'QUICKHIRE SUPPORT')}</p><h2 className="mt-3 text-3xl font-extrabold text-[#102a43]">{tr('publicContactTitle', 'Need help using QuickHire?')}</h2><p className="mt-3 max-w-2xl leading-relaxed text-slate-600">{tr('publicContactBody', 'For account, job, application or platform questions, use Help & Support after signing in. For emergencies, contact the relevant public helpline above—not QuickHire support.')}</p></div>
-              <div className="flex flex-wrap gap-3"><button onClick={onRegister} className="rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white">{tr('authRegisterTab', 'Register')}</button><button onClick={onLogin} className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold text-[#102a43]">{tr('authLoginTab', 'Login')}</button></div>
+              <div className="flex flex-wrap gap-3"><button onClick={() => onRegister()} className="rounded-xl bg-[#102a43] px-6 py-3 font-bold text-white">{tr('authRegisterTab', 'Register')}</button><button onClick={onLogin} className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-bold text-[#102a43]">{tr('authLoginTab', 'Login')}</button></div>
             </div>
           </div>
         </section>
