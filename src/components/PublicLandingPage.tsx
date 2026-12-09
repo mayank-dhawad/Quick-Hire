@@ -151,8 +151,8 @@ export function PublicLandingPage({
               <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">{tr('publicHowTitle', 'How QuickHire works')}</h2>
               <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">{tr('publicGuideWorkerDescription', 'Choose how you use QuickHire and explore the steps. No complicated process—just a clear path from joining to getting work done.')}</p>
               <div className="mt-7 inline-flex rounded-2xl bg-slate-100 p-1.5" role="group" aria-label="Choose your QuickHire journey">
-                <button type="button" onClick={() => setJourneyRole('worker')} aria-pressed={journeyRole === 'worker'} className={`rounded-xl px-5 py-3 text-sm font-bold transition ${journeyRole === 'worker' ? 'bg-[#102a43] text-white shadow' : 'text-slate-600 hover:bg-white'}`}>{tr('publicWorkerTitle', 'I’m a worker')}</button>
-                <button type="button" onClick={() => setJourneyRole('employer')} aria-pressed={journeyRole === 'employer'} className={`rounded-xl px-5 py-3 text-sm font-bold transition ${journeyRole === 'employer' ? 'bg-[#102a43] text-white shadow' : 'text-slate-600 hover:bg-white'}`}>{tr('publicEmployerTitle', 'I’m an employer')}</button>
+                <button type="button" onClick={() => setJourneyRole('worker')} aria-pressed={journeyRole === 'worker'} className={`rounded-xl px-5 py-3 text-sm font-bold transition ${journeyRole === 'worker' ? 'bg-[#102a43] text-white shadow' : 'text-slate-600 hover:bg-white'}`}>{tr('publicWorkerTitle', tr('publicWorkerTitle', 'I’m a worker'))}</button>
+                <button type="button" onClick={() => setJourneyRole('employer')} aria-pressed={journeyRole === 'employer'} className={`rounded-xl px-5 py-3 text-sm font-bold transition ${journeyRole === 'employer' ? 'bg-[#102a43] text-white shadow' : 'text-slate-600 hover:bg-white'}`}>{tr('publicEmployerTitle', tr('publicEmployerTitle', 'I’m an employer'))}</button>
               </div>
             </div>
             <div className="mt-12 grid gap-7 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
@@ -165,15 +165,15 @@ export function PublicLandingPage({
               </div>
               <div className="space-y-3">
                 {(journeyRole === 'worker' ? [
-                  ['01', 'Create your worker profile', 'Add your skills, experience and location so employers can understand the work you can do.', Users],
-                  ['02', 'Explore local jobs', 'Browse opportunities and review the work, location, dates and wage details.', Search],
-                  ['03', 'Apply and get selected', 'Send an application and follow its status as the employer reviews it.', ClipboardCheck],
-                  ['04', 'Complete work and track records', 'Follow your assignments and review completed work and recorded wages.', Wallet],
+                  ['01', tr('publicGuideWorkerDescription', 'Create your worker profile'), tr('publicGuideWorkerSteps', 'Add your skills, experience and location so employers can understand the work you can do.'), Users],
+                  ['02', tr('publicFeatureJobs', 'Explore local jobs'), tr('publicGuideJobsSteps', 'Browse opportunities and review the work, location, dates and wage details.'), Search],
+                  ['03', tr('publicFaqApply', 'Apply and get selected'), tr('publicFaqApplyAnswer', 'Send an application and follow its status as the employer reviews it.'), ClipboardCheck],
+                  ['04', tr('publicGuideWagesDescription', 'Complete work and track records'), tr('publicGuideWagesSteps', 'Follow your assignments and review completed work and recorded wages.'), Wallet],
                 ] : [
-                  ['01', 'Set up your employer profile', 'Add your organisation or business details so workers know who is offering the job.', Building2],
-                  ['02', 'Post a clear job', 'Describe the work, location, dates, required skills and wage information.', BriefcaseBusiness],
-                  ['03', 'Review and select workers', 'Review applications and choose workers for your assignment.', UserRoundCheck],
-                  ['04', 'Coordinate and record work', 'Manage your workers and keep completion and wage records organised.', CalendarCheck],
+                  ['01', tr('publicGuideEmployerDescription', 'Set up your employer profile'), tr('publicGuideEmployerSteps', 'Add your organisation or business details so workers know who is offering the job.'), Building2],
+                  ['02', tr('publicFeatureJobPosting', 'Post a clear job'), tr('publicGuideEmployerSteps', 'Describe the work, location, dates, required skills and wage information.'), BriefcaseBusiness],
+                  ['03', tr('publicGuideWorkforceDescription', 'Review and select workers'), tr('publicGuideWorkforceSteps', 'Review applications and choose workers for your assignment.'), UserRoundCheck],
+                  ['04', tr('publicGuideAttendanceDescription', 'Coordinate and record work'), tr('publicGuideAttendanceSteps', 'Manage your workers and keep completion and wage records organised.'), CalendarCheck],
                 ]).map(([number, title, description, Icon]) => {
                   const StepIcon = Icon as React.ComponentType<{ className?: string }>;
                   return (
@@ -194,27 +194,27 @@ export function PublicLandingPage({
               <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">{tr('publicFeaturesTitle', 'Explore QuickHire features')}</h2>
               <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">{tr('publicFeaturesBody', 'Select a role to see the tools available. Each feature is designed to make work easier to find, organise and follow.')}</p>
               <div className="mt-7 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter features by role">
-                {([{id:'worker',label:'For workers'},{id:'employer',label:'For employers'},{id:'shared',label:'For everyone'}] as const).map(option => <button type="button" key={option.id} onClick={() => setFeatureRole(option.id)} aria-pressed={featureRole === option.id} className={`rounded-full border px-5 py-2.5 text-sm font-bold transition ${featureRole === option.id ? 'border-[#102a43] bg-[#102a43] text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-[#102a43]'}`}>{option.label}</button>)}
+                {([{id:'worker',label:tr('publicWorkerTitle','For workers')},{id:'employer',label:tr('publicEmployerTitle','For employers')},{id:'shared',label:tr('publicFeaturesTitle','For everyone')}] as const).map(option => <button type="button" key={option.id} onClick={() => setFeatureRole(option.id)} aria-pressed={featureRole === option.id} className={`rounded-full border px-5 py-2.5 text-sm font-bold transition ${featureRole === option.id ? 'border-[#102a43] bg-[#102a43] text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-[#102a43]'}`}>{option.label}</button>)}
               </div>
             </div>
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {(featureRole === 'worker' ? [
-                ['Find nearby work', 'See jobs near your village or town and check the pay and work details.', Search],
-                ['Check your applications', 'Know if an employer has seen or accepted your application.', ClipboardCheck],
-                ['Past work', 'See the jobs you have finished.', BriefcaseBusiness],
-                ['Wages and payments', 'Check the wages and payments recorded for your work.', Wallet],
-                ['Worker profile', 'Maintain your skills, experience, location and availability.', Users],
+                [tr('publicFeatureJobs','Find nearby work'), tr('publicGuideJobsDescription','See jobs near your village or town and check the pay and work details.'), Search],
+                [tr('publicFaqApply','Check your applications'), tr('publicFaqApplyAnswer','Know if an employer has seen or accepted your application.'), ClipboardCheck],
+                [tr('wageWorkHistory','Past work'), tr('workCompletedLabel','See the jobs you have finished.'), BriefcaseBusiness],
+                [tr('publicFeatureWages','Wages and payments'), tr('publicGuideWagesDescription','Check the wages and payments recorded for your work.'), Wallet],
+                [tr('workerProfile','Worker profile'), tr('publicGuideProfilesDescription','Maintain your skills, experience, location and availability.'), Users],
               ] : featureRole === 'employer' ? [
-                ['Post work', 'Tell nearby workers what work you have and how much you will pay.', BriefcaseBusiness],
-                ['Find local workers', 'Explore worker profiles and the skills and availability they share.', Search],
-                ['Review applications', 'Check your applications and select workers for your jobs.', UserRoundCheck],
-                ['Manage your workers', 'Know who is working and what work is complete.', CalendarCheck],
-                ['Wage records', 'Keep a record of wages agreed and payments made.', Wallet],
+                [tr('publicFeatureJobPosting','Post work'), tr('publicGuideEmployerDescription','Tell nearby workers what work you have and how much you will pay.'), BriefcaseBusiness],
+                [tr('publicFeatureProfiles','Find local workers'), tr('publicGuideProfilesDescription','Explore worker profiles and the skills and availability they share.'), Search],
+                [tr('publicGuideWorkforceDescription','Review applications'), tr('publicGuideWorkforceDescription','Check your applications and select workers for your jobs.'), UserRoundCheck],
+                [tr('publicGuideWorkforceDescription','Manage your workers'), tr('publicGuideAttendanceDescription','Know who is working and what work is complete.'), CalendarCheck],
+                [tr('publicFeatureWages','Wage records'), tr('publicGuideWagesDescription','Keep a record of wages agreed and payments made.'), Wallet],
               ] : [
-                ['Notifications', 'Receive relevant updates about applications, assignments and account activity.', Bell],
-                ['Language support', 'Choose from the languages available on QuickHire.', Languages],
-                ['Account and profile', 'Manage your account details and the information associated with your role.', Users],
-                ['Help and support', 'Find guidance and a way to get help when something is not clear.', ShieldCheck],
+                [tr('notifications','Notifications'), 'Receive relevant updates about applications, assignments and account activity.', Bell],
+                [tr('publicMobileAndLanguage','Language support'), 'Choose from the languages available on QuickHire.', Languages],
+                [tr('profileButton','Account and profile'), 'Manage your account details and the information associated with your role.', Users],
+                [tr('publicContactTitle','Help and support'), 'Find guidance and a way to get help when something is not clear.', ShieldCheck],
               ]).map(([title, description, Icon]) => <article key={title as string} className="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:border-green-300 hover:shadow-lg"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700"><Icon className="h-5 w-5" /></div><h3 className="mt-4 text-lg font-bold">{title as string}</h3><p className="mt-2 leading-relaxed text-slate-600">{description as string}</p><div className="mt-5 flex items-center gap-2 text-sm font-bold text-green-700">Available in your dashboard <CircleCheck className="h-4 w-4" /></div></article>)}
             </div>
             <div className="mt-9 rounded-2xl border border-green-200 bg-white p-5 text-center sm:p-6">
@@ -240,10 +240,10 @@ export function PublicLandingPage({
               <p className="mt-3 max-w-3xl leading-relaxed text-slate-600">{tr('publicSafetyIntro', 'Quick access to public helplines. These services are operated by the relevant government agencies, not by QuickHire.')}</p>
               <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {[
-                  ['112', 'National emergency', 'Police, fire and ambulance emergency response.', 'tel:112'],
-                  ['181', 'Women helpline', 'Support and information for women in distress.', 'tel:181'],
-                  ['1098', 'Child helpline', 'Help for children in need of care and protection.', 'tel:1098'],
-                  ['1930', 'Cyber crime helpline', 'Report cyber and online financial fraud.', 'tel:1930'],
+                  ['112', tr('sos112Title','National emergency'), tr('publicSafetyIntro','Police, fire and ambulance emergency response.'), 'tel:112'],
+                  ['181', tr('publicWomen181','Women helpline'), tr('publicWomenSafetyBody','Support and information for women in distress.'), 'tel:181'],
+                  ['1098', tr('publicChild1098','Child helpline'), tr('publicChild1098','Help for children in need of care and protection.'), 'tel:1098'],
+                  ['1930', tr('publicCyber1930','Cyber crime helpline'), tr('publicCyber1930','Report cyber and online financial fraud.'), 'tel:1930'],
                   ['15100', 'Free legal aid', 'National Legal Services Authority legal aid helpline.', 'tel:15100'],
                 ].map(([number, title, description, href]) => <article key={number} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-2xl font-extrabold tracking-tight text-[#147a43]">{number}</p><h3 className="mt-2 font-bold text-[#102a43]">{title}</h3><p className="mt-2 min-h-[52px] text-sm leading-relaxed text-slate-600">{description}</p><a href={href} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#147a43] px-4 py-2.5 text-sm font-bold text-[#126b3c] hover:bg-green-50"><Phone className="h-4 w-4" /> Call {number}</a></article>)}
               </div>
