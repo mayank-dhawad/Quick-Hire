@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { Auth } from './components/Auth';
+import { PublicLandingPage } from './components/PublicLandingPage';
 import { EmojiIcon } from './components/EmojiIcon';
 import { supabase } from './lib/supabase';
 import { User } from '@supabase/supabase-js';
@@ -167,6 +168,7 @@ export default function App() {
 
   // Modals state
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [isWorkerModalOpen, setIsWorkerModalOpen] = useState(false);
   const [isAssistedProfileModalOpen, setIsAssistedProfileModalOpen] = useState(false);
   const [assistedWorkerIdToEdit, setAssistedWorkerIdToEdit] = useState<string | null>(null);
@@ -1386,7 +1388,48 @@ export default function App() {
       </Suspense>
     );
   }
-  // Logged-out visitors retain the approved Home landing dashboard; account actions open Auth.
+  // Public visitors see the marketing landing page first. Authenticated users continue
+  // into the existing role-aware application shell and dashboards below.
+  if (!user) {
+    return (
+      <>
+        <PublicLandingPage
+          currentLang={currentLang}
+          languages={languages}
+          onLanguageChange={handleLangChange}
+          onLogin={() => {
+            setAuthMode('login');
+            setIsLoginOpen(true);
+          }}
+          onRegister={() => {
+            setAuthMode('register');
+            setIsLoginOpen(true);
+          }}
+        />
+        <Suspense fallback={null}>
+          {isLoginOpen && (
+            <Auth
+              isOpen={isLoginOpen}
+              onClose={() => setIsLoginOpen(false)}
+              currentLang={currentLang}
+              initialMode={authMode}
+              onLoginSuccess={(loggedInUser, role) => {
+                safeSetUser(loggedInUser);
+                setUserRole(role);
+                setActiveTab('home');
+                void fetchUserData(loggedInUser, true);
+                setIsLoginOpen(false);
+                if (role === 'admin') {
+                  navigateTo('/admin');
+                  setAppRoute('admin-overview');
+                }
+              }}
+            />
+          )}
+        </Suspense>
+      </>
+    );
+  }
 
   return (
     <div className={`min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans selection:bg-[#102a43] selection:text-white overflow-x-hidden w-full ${fontSizeZoom === 'larger' ? 'text-base' : fontSizeZoom === 'large' ? 'text-[15px]' : 'text-sm'
