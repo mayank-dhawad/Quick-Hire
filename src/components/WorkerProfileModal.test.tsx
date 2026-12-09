@@ -473,6 +473,102 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     );
   });
 
+  it('loads and updates an existing assisted profile without creating a duplicate or changing its owner', async () => {
+    const employerId = 'employer-user-123';
+    const assistedId = 'assisted-worker-456';
+    const existingProfile = {
+      id: assistedId,
+      full_name: 'Suresh Patil',
+      phone_number: '+919876543210',
+      email: null,
+      village: 'Karad',
+      district: 'Satara',
+      state: 'Maharashtra',
+      category: 'Agriculture',
+      experience_years: 4,
+      daily_wage: 550,
+      skills: ['Harvesting'],
+      role: 'worker',
+      is_assisted_profile: true,
+      created_by: employerId,
+    };
+    const profileEqCalls: unknown[][] = [];
+    const profileUpserts: Record<string, unknown>[] = [];
+    const workerUpserts: Record<string, unknown>[] = [];
+
+    const mockFrom = vi.fn().mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn((...args: unknown[]) => { profileEqCalls.push(args); return this; }),
+          maybeSingle: vi.fn().mockResolvedValue({ data: existingProfile, error: null }),
+          upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
+            profileUpserts.push(payload);
+            return Promise.resolve({ data: payload, error: null });
+          }),
+        };
+      }
+      if (table === 'workers') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: { id: assistedId, category: 'Agriculture', skills: ['Harvesting'], experience_years: 4, daily_wage: 550 },
+            error: null,
+          }),
+          upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
+            workerUpserts.push(payload);
+            return Promise.resolve({ data: payload, error: null });
+          }),
+        };
+      }
+      return {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        upsert: vi.fn().mockResolvedValue({ error: null }),
+      };
+    });
+    vi.mocked(supabase.from).mockImplementation(mockFrom as unknown as (relation: string) => ReturnType<typeof supabase.from>);
+
+    const mockSaved = vi.fn();
+    render(
+      <WorkerProfileModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSaved={mockSaved}
+        currentLang="English"
+        user={{ id: employerId, phone: '+919000000001' } as unknown as User}
+        isAssistedRegistration={true}
+        assistedWorkerId={assistedId}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Suresh Patil')).toBeInTheDocument();
+    });
+
+    expect(profileEqCalls).toContainEqual(['id', assistedId]);
+    expect(profileEqCalls).toContainEqual(['created_by', employerId]);
+    expect(profileEqCalls).toContainEqual(['is_assisted_profile', true]);
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Rampur'), {
+      target: { value: 'Patan' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /update profile/i }));
+
+    await waitFor(() => {
+      expect(mockSaved).toHaveBeenCalled();
+    });
+
+    expect(profileUpserts).toHaveLength(1);
+    expect(profileUpserts[0].id).toBe(assistedId);
+    expect(profileUpserts[0].village).toBe('Patan');
+    expect(profileUpserts[0]).not.toHaveProperty('created_by');
+    expect(profileUpserts[0]).not.toHaveProperty('is_assisted_profile');
+    expect(workerUpserts[0].id).toBe(assistedId);
+  });
+
   it('preserves existing profile ID when a returning worker edits and updates their profile', async () => {
     const existingProfile = {
       id: 'existing-worker-uuid-999',
