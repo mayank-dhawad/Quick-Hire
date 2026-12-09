@@ -2,7 +2,10 @@ name: QuickHire CI
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - feature/quickhire-platform-upgrade
+  workflow_dispatch:
   push:
     branches:
       - main
