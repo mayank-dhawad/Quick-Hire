@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2, BriefcaseBusiness, ClipboardCheck, Wallet, Search, UserRoundCheck, CalendarCheck, Bell, Languages, ChevronRight, CircleCheck } from 'lucide-react';
+import { ArrowRight, Globe2, Users, Building2, ShieldCheck, CheckCircle2, BriefcaseBusiness, ClipboardCheck, Wallet, Search, UserRoundCheck, CalendarCheck, Bell, Languages, CircleCheck } from 'lucide-react';
 import { VoiceAssistanceToggle } from './VoiceAssistanceToggle';
 
 interface PublicLandingPageProps {
@@ -196,7 +196,7 @@ export function PublicLandingPage({
                 ['Language support', 'Use the platform with the language options provided by QuickHire.', Languages],
                 ['Account and profile', 'Manage your account details and the information associated with your role.', Users],
                 ['Help and support', 'Find guidance and a way to get help when something is not clear.', ShieldCheck],
-              ]).map(([title, description, Icon]) => <article key={title as string} className="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:border-green-300 hover:shadow-lg"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700"><Icon className="h-5 w-5" /></div><h3 className="mt-4 text-lg font-bold">{title as string}</h3><p className="mt-2 leading-relaxed text-slate-600">{description as string}</p><div className="mt-5 flex items-center gap-2 text-sm font-bold text-green-700">Explore this feature <ChevronRight className="h-4 w-4 transition group-hover:translate-x-1" /></div></article>)}
+              ]).map(([title, description, Icon]) => <article key={title as string} className="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:border-green-300 hover:shadow-lg"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700"><Icon className="h-5 w-5" /></div><h3 className="mt-4 text-lg font-bold">{title as string}</h3><p className="mt-2 leading-relaxed text-slate-600">{description as string}</p><div className="mt-5 flex items-center gap-2 text-sm font-bold text-green-700">Available in your dashboard <CircleCheck className="h-4 w-4" /></div></article>)}
             </div>
             <div className="mt-9 rounded-2xl border border-green-200 bg-white p-5 text-center sm:p-6">
               <p className="font-semibold text-[#102a43]">Ready to use QuickHire?</p>
