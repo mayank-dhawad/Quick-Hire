@@ -42,6 +42,15 @@ import { getTranslation, getSuggestedSkillTags, formatLocalizedCurrency, formatL
 import { PostCallDirectHireModal, DirectHireWorkerInfo } from './PostCallDirectHireModal';
 import { getIndianTelUri } from '../lib/phone';
 
+type ManagedAssistedProfile = {
+  id: string;
+  full_name: string | null;
+  phone_number: string | null;
+  category: string | null;
+  location: string | null;
+  created_at: string;
+};
+
 interface WorkersTabProps {
   currentLang?: string;
   workersLoading: boolean;
@@ -56,6 +65,10 @@ interface WorkersTabProps {
   onOpenWorkerDiscovery: (category: string, skill: string) => void;
   onRefreshWorkers?: () => void;
   onAssignmentCreated?: (assignment: Record<string, unknown>, job: Record<string, unknown>) => void;
+  canManageAssistedProfiles?: boolean;
+  assistedProfilesRefreshKey?: number;
+  onCreateAssistedProfile?: () => void;
+  onEditAssistedProfile?: (profileId: string) => void;
 }
 
 export function WorkersTab({
@@ -72,9 +85,43 @@ export function WorkersTab({
   onOpenWorkerDiscovery,
   onRefreshWorkers,
   onAssignmentCreated,
+  canManageAssistedProfiles = false,
+  assistedProfilesRefreshKey = 0,
+  onCreateAssistedProfile,
+  onEditAssistedProfile,
 }: WorkersTabProps) {
   const t = (key: string): string => getTranslation(currentLang, key);
   const suggestedTags = getSuggestedSkillTags(currentLang);
+  const [managedAssistedProfiles, setManagedAssistedProfiles] = React.useState<ManagedAssistedProfile[]>([]);
+  const [assistedProfilesLoading, setAssistedProfilesLoading] = React.useState(false);
+  const activeUserId = user?.id;
+
+  const loadManagedAssistedProfiles = React.useCallback(async () => {
+    if (!activeUserId || !canManageAssistedProfiles) {
+      setManagedAssistedProfiles([]);
+      return;
+    }
+    setAssistedProfilesLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, phone_number, category, location, created_at')
+        .eq('created_by', activeUserId)
+        .eq('is_assisted_profile', true)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setManagedAssistedProfiles((data || []) as ManagedAssistedProfile[]);
+    } catch (error) {
+      console.warn('Assisted worker profiles could not be loaded:', error);
+      setManagedAssistedProfiles([]);
+    } finally {
+      setAssistedProfilesLoading(false);
+    }
+  }, [activeUserId, canManageAssistedProfiles]);
+
+  React.useEffect(() => {
+    void loadManagedAssistedProfiles();
+  }, [loadManagedAssistedProfiles, assistedProfilesRefreshKey]);
 
   // Nearby Search & Geocoding State
   const [jobLocationInput, setJobLocationInput] = React.useState<string>('');
@@ -484,6 +531,47 @@ export function WorkersTab({
         </div>
       ) : (
         <>
+          {canManageAssistedProfiles && (
+            <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-heading font-bold text-base text-slate-900">Assisted worker profiles</h2>
+                  <p className="text-xs text-slate-500 mt-1">Profiles created by your employer account. Reopen one to update its details without creating a duplicate.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onCreateAssistedProfile}
+                  disabled={!onCreateAssistedProfile}
+                  className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 px-3.5 py-2.5 text-xs font-bold text-white transition-colors"
+                >
+                  <PlusCircle className="w-4 h-4" /> Add assisted worker
+                </button>
+              </div>
+              {assistedProfilesLoading ? (
+                <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="w-4 h-4 animate-spin" /> Loading your profiles…</div>
+              ) : managedAssistedProfiles.length === 0 ? (
+                <p className="text-xs text-slate-500">You have not created any assisted worker profiles yet.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {managedAssistedProfiles.map((profile) => (
+                    <div key={profile.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-800 truncate">{profile.full_name || 'Worker profile'}</p>
+                        <p className="text-xs text-slate-500 truncate">{profile.phone_number || 'No phone number'}{profile.category ? ` · ${profile.category}` : ''}</p>
+                        {profile.location && <p className="text-[11px] text-slate-500 truncate mt-0.5">{profile.location}</p>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onEditAssistedProfile?.(profile.id)}
+                        disabled={!onEditAssistedProfile}
+                        className="shrink-0 rounded-lg border border-brand-200 bg-white px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
+                      >Edit</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
           {/* SEARCH AND FILTERS */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row gap-3">
