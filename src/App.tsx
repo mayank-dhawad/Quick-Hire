@@ -862,6 +862,22 @@ export default function App() {
           .update({ account_status: 'deactivated' })
           .eq('id', currentUser.id);
         if (statusError) throw statusError;
+
+        if (userRole === 'worker') {
+          const { error: workerStatusError } = await supabase
+            .from('workers')
+            .update({ is_available: false })
+            .eq('id', currentUser.id);
+          if (workerStatusError) {
+            // Best-effort rollback so a failed worker update does not leave a
+            // partially deactivated account.
+            await supabase
+              .from('profiles')
+              .update({ account_status: 'active' })
+              .eq('id', currentUser.id);
+            throw workerStatusError;
+          }
+        }
       }
 
       clearAdminSession();
@@ -879,8 +895,9 @@ export default function App() {
       showToast(t('accountDeactivatedSuccess'), 'flag');
     } catch (err) {
       console.error('Error during deactivation sign out:', err);
+      throw err;
     }
-  }, [safeSetUser, showToast, t]);
+  }, [safeSetUser, showToast, t, userRole]);
 
   // Unified reliable signout handling
   const handleLogout = useCallback(async () => {
