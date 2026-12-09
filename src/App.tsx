@@ -168,6 +168,9 @@ export default function App() {
   // Modals state
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isWorkerModalOpen, setIsWorkerModalOpen] = useState(false);
+  const [isAssistedProfileModalOpen, setIsAssistedProfileModalOpen] = useState(false);
+  const [assistedWorkerIdToEdit, setAssistedWorkerIdToEdit] = useState<string | null>(null);
+  const [assistedProfilesRefreshKey, setAssistedProfilesRefreshKey] = useState(0);
   const [isDiscoveryOpen, setIsDiscoveryOpen] = useState(false);
   const [isJobModalOpen, setIsJobModalOpen] = useState(false);
   const [showEmployerDashboard, setShowEmployerDashboard] = useState(false);
@@ -1444,6 +1447,25 @@ export default function App() {
             onDeactivateAccount={handleDeactivateAccount}
           />
         )}
+        {isAssistedProfileModalOpen && user && (
+          <WorkerProfileModal
+            isOpen={isAssistedProfileModalOpen}
+            onClose={() => {
+              setIsAssistedProfileModalOpen(false);
+              setAssistedWorkerIdToEdit(null);
+            }}
+            user={user}
+            isAssistedRegistration={true}
+            assistedWorkerId={assistedWorkerIdToEdit}
+            onSaved={() => {
+              void fetchWorkers();
+              setAssistedProfilesRefreshKey((current) => current + 1);
+              setIsAssistedProfileModalOpen(false);
+              setAssistedWorkerIdToEdit(null);
+            }}
+            currentLang={currentLang}
+          />
+        )}
         {isPostEquipModalOpen && (
           <PostEquipmentModal
             isOpen={isPostEquipModalOpen}
@@ -2559,6 +2581,16 @@ export default function App() {
                 setIsDiscoveryOpen(true);
               }}
               onRefreshWorkers={fetchWorkers}
+              canManageAssistedProfiles={userRole === 'employer'}
+              assistedProfilesRefreshKey={assistedProfilesRefreshKey}
+              onCreateAssistedProfile={() => {
+                setAssistedWorkerIdToEdit(null);
+                setIsAssistedProfileModalOpen(true);
+              }}
+              onEditAssistedProfile={(profileId) => {
+                setAssistedWorkerIdToEdit(profileId);
+                setIsAssistedProfileModalOpen(true);
+              }}
               onAssignmentCreated={() => {
                 if (user) fetchMyPostedJobs(user.id);
                 showToast('Direct hiring confirmed! Assignment recorded in your dashboard.', 'success');
