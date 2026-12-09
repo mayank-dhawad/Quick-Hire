@@ -187,6 +187,7 @@ export function Auth({
 
       // 2. Normal citizen / worker / employer handling
       let existingProfile: { id: string; role: string; account_status?: string | null; full_name?: string | null } | null = null;
+      let wasDeactivated = false;
       try {
         const { data, error: profileLookupError } = await supabase
           .from('profiles')
@@ -195,6 +196,7 @@ export function Auth({
           .maybeSingle();
         if (profileLookupError) throw profileLookupError;
         existingProfile = data;
+        wasDeactivated = existingProfile?.account_status === 'deactivated';
 
         if (existingProfile?.account_status === 'suspended') {
           throw new Error(t('authSuspendedAccount'));
@@ -281,6 +283,10 @@ export function Auth({
           if (normalizedPhone) {
             updatePayload.phone_number = normalizedPhone;
           }
+          if (wasDeactivated) {
+            // Re-authentication restores the existing account without changing its saved role.
+            updatePayload.account_status = 'active';
+          }
 
           if (Object.keys(updatePayload).length > 0) {
             const { error: updErr } = await supabase
@@ -344,7 +350,7 @@ export function Auth({
         ? (existingProfile.role === 'employer' ? 'employer' : 'worker')
         : selectedRole;
 
-      if (existingProfile && existingProfile.account_status === 'deactivated') {
+      if (wasDeactivated) {
         speakText(t('accountRestoredSuccess'), currentLang);
       } else {
         speakText(`${t('loginGateTitle')}. ${resolvedRole === 'worker' ? t('roleWorker') : t('roleEmployer')}`, currentLang);
