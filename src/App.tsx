@@ -850,12 +850,22 @@ export default function App() {
     fetchUserDataRef.current = fetchUserData;
   }, [fetchUserData]);
 
-  // Handle soft-delete account deactivation with data retention
+  // Handle soft-delete account deactivation with data retention.
+  // Persist the status before ending the authenticated session so a later OTP
+  // sign-in can explicitly restore the same account and role.
   const handleDeactivateAccount = useCallback(async () => {
     try {
+      const currentUser = userRef.current;
+      if (currentUser) {
+        const { error: statusError } = await supabase
+          .from('profiles')
+          .update({ account_status: 'deactivated' })
+          .eq('id', currentUser.id);
+        if (statusError) throw statusError;
+      }
+
       clearAdminSession();
       await supabase.auth.signOut();
-
 
       lastFetchedUserIdRef.current = null;
       safeSetUser(null);
