@@ -387,4 +387,64 @@ describe('Multilingual Translation Dictionary', () => {
     }
   });
 
+
+  describe('Role dashboard supporting-tab localization coverage', () => {
+    const supportingKeys = [
+      "workersVerifiedLocalTalent",
+      "workersAssistedProfiles",
+      "workersAssistedProfilesDescription",
+      "workersAddAssistedWorker",
+      "workersLoadingProfiles",
+      "workersNoAssistedProfiles",
+      "workersProfileFallback",
+      "workersNoPhoneFallback",
+      "workersEdit",
+      "workersClear",
+      "workersCustomRadius",
+      "workersNear",
+      "workersNoResultsTip",
+      "workersClearAllFilters",
+      "workersDailyWage",
+      "workersExperience",
+      "workersVerifiedSkills",
+      "workersListenSearchInstructions",
+      "bankInstantZeroPercent",
+      "bankCopyAccountNumber",
+      "bankCopyIfsc",
+      "bankCopyUpiId",
+      "bankRefreshPassbook",
+      "bankCopyUtr",
+      "bankEmptyLedgerDescription",
+      "bankListenOverview",
+      "bankListenAccountGuidance",
+      "bankListenBankNameGuidance",
+      "bankListenConfirmAccountGuidance",
+      "bankListenIfscGuidance",
+      "bankListenUpiGuidance",
+      "homeEmploymentDomains",
+      "homeTransparentProcess",
+      "homeLiveWorkDemand",
+      "homePostFirstJob",
+      "homeListenPublicNotice",
+      "homeListenJobDetails",
+      "equipmentClearSearch",
+      "equipmentResetFilters",
+      "equipmentSearchPlaceholder",
+      "equipmentEmptyStateDescription",
+      "equipmentNoDeposit",
+      "equipmentListenOverview",
+      "equipmentMachineOwnerFallback",
+      "equipmentOwnerLabel"
+];
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const key of supportingKeys) {
+        it(`provides an explicit supporting-tab translation for "${key}" in ${lang}`, () => {
+          const value = translations[lang]?.[key] || '';
+          expect(value.trim().length).toBeGreaterThan(0);
+          expect(value).not.toBe(key);
+        });
+      }
+    }
+  });
+
 });
