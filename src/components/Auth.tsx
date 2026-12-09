@@ -206,6 +206,10 @@ export function Auth({
           throw new Error(t('authSuspendedAccount'));
         }
 
+        if (existingProfile && existingProfile.role !== 'worker' && existingProfile.role !== 'employer') {
+          throw new Error('Your QuickHire account role could not be verified. Please contact QuickHire support.');
+        }
+
         const normalizedPhone = authUser.phone || (phone ? `${countryCode}${phone.replace(/\D/g, '')}` : null);
 
         if (!existingProfile) {
