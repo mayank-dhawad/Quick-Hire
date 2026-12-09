@@ -39,11 +39,11 @@ describe('Mobile Navigation, Account Drawer & Responsiveness', () => {
   it('renders the public launch page instead of the authenticated mobile drawer for guests', async () => {
     render(<App />);
 
-    expect(await screen.findByRole('button', { name: /^Login$/i })).toBeInTheDocument();
-    const mobileMenuToggle = screen.getByLabelText(/Toggle navigation menu/i);
-    expect(mobileMenuToggle).toBeInTheDocument();
-    fireEvent.click(mobileMenuToggle);
-    expect(await screen.findByRole('button', { name: /Login \/ register/i })).toBeInTheDocument();
+    expect((await screen.findAllByRole('button', { name: /^Login$/i })).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: /^Register$/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('navigation', { name: /Main navigation/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Connecting rural talent with local opportunities/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Toggle navigation menu/i)).not.toBeInTheDocument();
   });
 
   it('renders authenticated user profile card with role badge in mobile drawer when logged in', async () => {
