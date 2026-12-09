@@ -158,12 +158,15 @@ export function PublicLandingPage({
                   ['02', 'Post a clear job', 'Describe the work, location, dates, required skills and wage information.', BriefcaseBusiness],
                   ['03', 'Review and select workers', 'Review applications and choose workers for your assignment.', UserRoundCheck],
                   ['04', 'Coordinate and record work', 'Manage assignments and keep completion and wage records organised.', CalendarCheck],
-                ]).map(([number, title, description, Icon]) => (
+                ]).map(([number, title, description, Icon]) => {
+                  const StepIcon = Icon as React.ComponentType<{ className?: string }>;
+                  return (
                   <article key={number as string} className="flex gap-4 rounded-2xl border border-slate-200 bg-[#fbfcf8] p-5 sm:p-6">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700"><Icon className="h-5 w-5" /></div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700" ><StepIcon className="h-5 w-5" /></div>
                     <div><p className="text-xs font-extrabold tracking-widest text-green-700">STEP {number}</p><h4 className="mt-1 text-lg font-bold">{title as string}</h4><p className="mt-1 leading-relaxed text-slate-600">{description as string}</p></div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
