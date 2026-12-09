@@ -136,7 +136,8 @@ describe('Mobile Navigation, Account Drawer & Responsiveness', () => {
 
     const mobileNav = await screen.findByRole('navigation', { name: /Mobile Navigation/i });
     expect(mobileNav).toBeInTheDocument();
-    expect(mobileNav).toHaveTextContent(/Home/i);
+    expect(mobileNav).not.toHaveTextContent(/Home/i);
+    expect(mobileNav).toHaveTextContent(/Bank & Payouts/i);
     expect(mobileNav).toHaveTextContent(/Workers/i);
     expect(mobileNav).toHaveTextContent(/Equipment/i);
     expect(mobileNav).toHaveTextContent(/Post a Job/i);
