@@ -32,12 +32,11 @@ export function PublicLandingPage({
   return (
     <div className="min-h-screen bg-[#fbfcf8] text-[#102a43] font-sans">
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="h-1 bg-gradient-to-r from-[#ed8b23] via-white to-[#16834a]" aria-hidden="true" />
         <div className="border-b border-slate-200 bg-[#102a43] px-5 py-2 text-xs font-semibold text-white sm:px-8 lg:px-12">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
-            <span className="tracking-wide">QuickHire | Public employment and worker support portal</span>
-            <a href="tel:112" className="inline-flex items-center gap-2 rounded-full bg-[#b42318] px-3 py-1.5 font-extrabold text-white hover:bg-[#912018]" aria-label="Call national emergency helpline 112">
-              <Siren className="h-3.5 w-3.5" /> Emergency help: 112
-            </a>
+            <span className="tracking-wide">QuickHire | Independent rural employment platform</span>
+            <span className="flex items-center gap-4 text-slate-100"><a href="#how-it-works" className="hover:text-[#f5b45f]">How to use</a><a href="#safety" className="hover:text-[#f5b45f]">Safety information</a></span>
           </div>
         </div>
         <div className="mx-auto flex min-h-[88px] max-w-[1440px] items-center justify-between gap-6 px-5 sm:px-8 lg:px-12">
@@ -131,12 +130,19 @@ export function PublicLandingPage({
           </div>
         </section>
 
-        <section id="about" className="mx-auto max-w-6xl scroll-mt-28 px-5 py-20 sm:px-8">
-          <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">ABOUT QUICKHIRE</p>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Local work. Clearer connections.</h2>
-          <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-600">QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.</p>
+        <section id="about" className="scroll-mt-28 border-y border-slate-200 bg-gradient-to-b from-[#f5f8f5] to-white px-5 py-20 sm:px-8">
+          <div className="mx-auto max-w-6xl">
+            <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">ABOUT QUICKHIRE</p>
+            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Local work. Clearer connections.</h2>
+            <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-600">QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.</p>
+            <div className="mt-9 grid gap-4 md:grid-cols-3">
+              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Users className="h-7 w-7 text-green-700" /><h3 className="mt-3 font-bold">For workers</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">Find nearby work, apply and keep a record of completed jobs.</p></article>
+              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Building2 className="h-7 w-7 text-[#c7781b]" /><h3 className="mt-3 font-bold">For employers</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">Post work, connect with local people and coordinate assignments.</p></article>
+              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ClipboardCheck className="h-7 w-7 text-[#102a43]" /><h3 className="mt-3 font-bold">Clear records</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">Keep job, application and wage information together.</p></article>
+            </div>
+          </div>
         </section>
-        <section id="how-it-works" className="scroll-mt-28 bg-white py-20 sm:py-24">
+        <section id="how-it-works" className="scroll-mt-28 bg-gradient-to-b from-white to-[#f7faf7] py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">A SIMPLE JOURNEY</p>
@@ -179,7 +185,7 @@ export function PublicLandingPage({
             </div>
           </div>
         </section>
-        <section id="features" className="scroll-mt-28 bg-[#f5f8f5] py-20 sm:py-24">
+        <section id="features" className="scroll-mt-28 border-y border-slate-200 bg-gradient-to-b from-[#f4f8f4] via-[#f8faf8] to-white py-20 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">MADE FOR EVERYDAY WORK</p>
@@ -216,16 +222,16 @@ export function PublicLandingPage({
             </div>
           </div>
         </section>
-        <section id="faq" className="scroll-mt-28 bg-white py-20"><div className="mx-auto max-w-6xl px-5 sm:px-8"><h2 className="text-3xl font-extrabold">Common questions</h2><div className="mt-8 grid gap-6 md:grid-cols-2"><div><h3 className="font-bold">Who can use QuickHire?</h3><p className="mt-2 text-slate-600">Farmers, construction workers, masons, drivers, painters, plumbers, shop owners and people who need workers.</p></div><div><h3 className="font-bold">How do I start?</h3><p className="mt-2 text-slate-600">Join now or log in. QuickHire opens the dashboard associated with your account role.</p></div></div></div></section>
-        <section id="safety" className="scroll-mt-28 border-y border-slate-200 bg-[#f2f7f2] py-20">
+        <section id="faq" className="scroll-mt-28 bg-gradient-to-b from-white to-[#f7faf7] py-20"><div className="mx-auto max-w-6xl px-5 sm:px-8"><h2 className="text-3xl font-extrabold">Common questions</h2><div className="mt-8 grid gap-6 md:grid-cols-2"><div><h3 className="font-bold">Who can use QuickHire?</h3><p className="mt-2 text-slate-600">Farmers, construction workers, masons, drivers, painters, plumbers, shop owners and people who need workers.</p></div><div><h3 className="font-bold">How do I start?</h3><p className="mt-2 text-slate-600">Join now or log in. QuickHire opens the dashboard associated with your account role.</p></div></div></div></section>
+        <section id="safety" className="scroll-mt-28 border-y border-slate-200 bg-gradient-to-b from-[#f5f8f5] to-[#fffaf2] py-20">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="flex flex-col gap-5 rounded-3xl border border-red-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div className="flex flex-col gap-5 rounded-3xl border border-green-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-8">
               <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-red-800"><Siren className="h-4 w-4" /> Emergency assistance</div>
-                <h2 className="mt-4 text-2xl font-extrabold text-[#102a43] sm:text-3xl">Need help right now?</h2>
-                <p className="mt-2 leading-relaxed text-slate-600">For police, fire or ambulance emergency help, call 112.</p>
+                <div className="inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-green-800"><ShieldCheck className="h-4 w-4" /> Public safety information</div>
+                <h2 className="mt-4 text-2xl font-extrabold text-[#102a43] sm:text-3xl">Keep important help numbers close</h2>
+                <p className="mt-2 leading-relaxed text-slate-600">For police, fire or ambulance emergency assistance in India, call 112.</p>
               </div>
-              <a href="tel:112" className="inline-flex shrink-0 items-center justify-center gap-3 rounded-2xl bg-[#b42318] px-7 py-5 text-xl font-extrabold text-white shadow-md transition hover:bg-[#912018]"><Phone className="h-6 w-6" /> Call 112</a>
+              <a href="tel:112" className="inline-flex shrink-0 items-center justify-center gap-3 rounded-2xl bg-[#147a43] px-7 py-5 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#0f6336]"><Phone className="h-6 w-6" /> Call 112</a>
             </div>
             <div className="mt-12">
               <div className="flex items-center gap-3"><ShieldCheck className="h-8 w-8 text-green-700" /><div><p className="text-xs font-extrabold tracking-[0.18em] text-green-800">SAFETY, SUPPORT & TRUST</p><h2 className="mt-1 text-3xl font-extrabold text-[#102a43]">Public helplines</h2></div></div>
