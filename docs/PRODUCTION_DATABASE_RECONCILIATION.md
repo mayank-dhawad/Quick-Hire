@@ -192,3 +192,28 @@ These are object-level observations, not proof that the missing migration files 
 6. Only after explicit release authorization consider production DDL or migration-history repair.
 
 **Current production status:** no production writes, DDL, migration applications, or migration-history repairs were performed during this follow-up.
+
+
+### Payment migration preflight — aggregate-only result
+
+A final read-only aggregate preflight against the live production tables returned:
+
+- `public.payments` currently contains 0 rows.
+- Duplicate normalized UTR groups: 0.
+- Worker-wage payment rows missing a stable `payment_reference`: 0.
+- `payments_transaction_ref_unique_normalized_idx`: absent.
+- `trg_enforce_worker_wage_payment_insert`: absent.
+- Existing work-completion trigger: present, calling the older `enforce_employer_work_completion()` definition described above.
+
+This means the specific duplicate-UTR preflight in repository migration `20261128140000` currently has no existing payment rows to reject. It does **not** establish that the full 589-line migration is safe to run unchanged: its other function replacements, trigger dependencies, grants, indexes, and live-vs-repository differences still require review. The empty payment table also means there is no production payment history to use as an end-to-end live regression sample.
+
+### Payment-hardening release recommendation
+
+Treat the repository migration as the reference implementation, but do not blindly apply it. First create a narrowly scoped, forward-only candidate that:
+- replaces the existing work-completion trigger function with active-employer and trusted-service-role checks;
+- replaces `record_direct_payment` with active-employer and mandatory-reference checks while preserving the live nine-argument signature;
+- adds the missing BEFORE INSERT wage-payment guard and normalized UTR unique index;
+- preserves the existing rental-payment rejection;
+- applies explicit function ACLs without changing unrelated payment, complaint, or profile policies.
+
+Run the candidate on the isolated CI database with positive and negative tests for worker, employer, suspended/deactivated employer, administrator, trusted service-role, duplicate payment reference, mismatched assignment, incomplete work, UTR collision, and machine-rental rejection. Only after that validation should it be included in a separately reviewed production change plan.
