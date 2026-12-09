@@ -52,6 +52,8 @@ interface AuthProps {
   onClose?: () => void;
   currentLang?: string;
   isGate?: boolean;
+  initialMode?: 'login' | 'register';
+  initialRole?: 'worker' | 'employer';
   onLoginSuccess?: (user: User, role: 'worker' | 'employer' | 'admin') => void;
   onLangChange?: (lang: string) => void;
 }
@@ -61,6 +63,8 @@ export function Auth({
   onClose,
   currentLang = 'English',
   isGate = false,
+  initialMode = 'login',
+  initialRole = 'worker',
   onLoginSuccess,
   onLangChange,
 }: AuthProps) {
@@ -80,7 +84,7 @@ export function Auth({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(initialMode === 'register');
   const [isPublicAuthOpen, setIsPublicAuthOpen] = useState(false);
   const [showForgotBox, setShowForgotBox] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
@@ -89,8 +93,24 @@ export function Auth({
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authNotice, setAuthNotice] = useState('');
-  const [selectedRole, setSelectedRole] = useState<'worker' | 'employer'>('worker');
+  const [selectedRole, setSelectedRole] = useState<'worker' | 'employer'>(initialRole);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [publicInfoDialog, setPublicInfoDialog] = useState<{
+    kind: 'role' | 'feature';
+    title: string;
+    description: string;
+    steps: string[];
+    role?: 'worker' | 'employer' | 'admin';
+  } | null>(null);
+
+  useEffect(() => {
+    if (!publicInfoDialog) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPublicInfoDialog(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [publicInfoDialog]);
 
   // Resend OTP cooldown timer
   useEffect(() => {
@@ -171,6 +191,7 @@ export function Auth({
 
       // 2. Normal citizen / worker / employer handling
       let existingProfile: { id: string; role: string; account_status?: string | null; full_name?: string | null } | null = null;
+      let wasDeactivated = false;
       try {
         const { data, error: profileLookupError } = await supabase
           .from('profiles')
@@ -179,9 +200,14 @@ export function Auth({
           .maybeSingle();
         if (profileLookupError) throw profileLookupError;
         existingProfile = data;
+        wasDeactivated = existingProfile?.account_status === 'deactivated';
 
         if (existingProfile?.account_status === 'suspended') {
           throw new Error(t('authSuspendedAccount'));
+        }
+
+        if (existingProfile && existingProfile.role !== 'worker' && existingProfile.role !== 'employer') {
+          throw new Error('Your QuickHire account role could not be verified. Please contact QuickHire support.');
         }
 
         const normalizedPhone = authUser.phone || (phone ? `${countryCode}${phone.replace(/\D/g, '')}` : null);
@@ -265,6 +291,10 @@ export function Auth({
           if (normalizedPhone) {
             updatePayload.phone_number = normalizedPhone;
           }
+          if (wasDeactivated) {
+            // Re-authentication restores the existing account without changing its saved role.
+            updatePayload.account_status = 'active';
+          }
 
           if (Object.keys(updatePayload).length > 0) {
             const { error: updErr } = await supabase
@@ -328,7 +358,7 @@ export function Auth({
         ? (existingProfile.role === 'employer' ? 'employer' : 'worker')
         : selectedRole;
 
-      if (existingProfile && existingProfile.account_status === 'deactivated') {
+      if (wasDeactivated) {
         speakText(t('accountRestoredSuccess'), currentLang);
       } else {
         speakText(`${t('loginGateTitle')}. ${resolvedRole === 'worker' ? t('roleWorker') : t('roleEmployer')}`, currentLang);
@@ -350,7 +380,8 @@ export function Auth({
       }
       const failureMessage = err instanceof Error ? err.message : '';
       setAuthError(
-        failureMessage.toLowerCase().includes('account is suspended')
+        failureMessage.toLowerCase().includes('account is suspended') ||
+        failureMessage.toLowerCase().includes('account role could not be verified')
           ? failureMessage
           : 'Your sign-in was verified, but QuickHire could not finish setting up your profile. Please try again. If this continues, contact support.'
       );
@@ -1169,15 +1200,15 @@ export function Auth({
       <div className="min-h-screen bg-[#fbfcf8] text-[#182b3a] font-sans overflow-x-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-[#f28c28] via-white to-[#138808]" />
         <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#d9e2ec]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] flex items-center justify-between gap-3 sm:gap-5">
-            <a href="#public-home" className="flex items-center gap-2 sm:gap-3 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#138808] focus-visible:ring-offset-4" aria-label="QuickHire home — return to top">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[76px] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-5">
+            <a href="#public-home" className="col-start-2 row-start-1 justify-self-center flex items-center gap-2 sm:gap-3 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#138808] focus-visible:ring-offset-4" aria-label="QuickHire home — return to top">
               <img src="/quickhire-logo.svg" alt="" className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover ring-1 ring-[#d9e2ec]" />
               <div>
                 <div className="font-heading text-[22px] sm:text-[23px] leading-none font-black tracking-tight text-[#102a43]">Quick<span className="text-[#f28c28]">Hire</span></div>
                 <p className="mt-1 text-[10px] sm:text-[11px] font-semibold tracking-wide text-slate-500">{t('appTagline')}</p>
               </div>
             </a>
-            <nav aria-label="Public navigation" className="hidden lg:flex flex-1 items-center justify-center gap-4 xl:gap-6 text-sm font-semibold text-slate-600">
+            <nav aria-label="Public navigation" className="col-start-1 row-start-1 justify-self-start hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-semibold text-slate-600">
               <a href="#public-about" className="hover:text-[#138808]">{t('publicNavAbout')}</a>
               <a href="#public-how" className="hover:text-[#138808]">{t('publicNavHow')}</a>
               <a href="#public-features" className="hover:text-[#138808]">{t('publicNavFeatures')}</a>
@@ -1185,7 +1216,7 @@ export function Auth({
               <a href="#public-safety" className="hover:text-[#138808]">{t('publicNavSafety')}</a>
               <a href="#public-contact" className="hover:text-[#138808]">{t('publicNavContact')}</a>
             </nav>
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="col-start-3 row-start-1 justify-self-end flex items-center gap-2 sm:gap-3 shrink-0">
               <div className="relative hidden sm:block">
                 <button type="button" aria-expanded={langMenuOpen} onClick={() => setLangMenuOpen(!langMenuOpen)} className="inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50">
                   <Globe2 className="h-4 w-4 text-[#102a43]" />
@@ -1301,9 +1332,19 @@ export function Auth({
           <section id="public-how" className="border-y border-[#d9e2ec] bg-white py-14 sm:py-20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="mb-8 max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">{t('publicNavHow')}</p><h2 className="mt-3 font-heading text-3xl font-black tracking-tight text-[#102a43] sm:text-4xl">{t('publicHowTitle')}</h2></div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <motion.article whileHover={prefersReducedMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="qh-surface rounded-2xl bg-[#f7faf7] p-6 sm:p-8"><div className="flex items-center gap-3 text-[#102a43]"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#138808] shadow-sm"><Users className="h-6 w-6" /></div><h3 className="font-heading text-xl font-extrabold">{t('publicWorkerTitle')}</h3></div><p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base">{t('publicWorkerBody')}</p><button type="button" aria-label={`${t('authRegisterTab')} — ${t('publicWorkerTitle')}`} onClick={() => openPublicAuth(true)} className="qh-interactive mt-6 inline-flex items-center gap-2 text-sm font-extrabold text-[#137348]">{t('authRegisterTab')} <ArrowRight className="h-4 w-4" /></button></motion.article>
-                <motion.article whileHover={prefersReducedMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="qh-surface rounded-2xl bg-[#fffaf4] p-6 sm:p-8"><div className="flex items-center gap-3 text-[#102a43]"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#f28c28] shadow-sm"><Briefcase className="h-6 w-6" /></div><h3 className="font-heading text-xl font-extrabold">{t('publicEmployerTitle')}</h3></div><p className="mt-5 text-sm leading-7 text-slate-600 sm:text-base">{t('publicEmployerBody')}</p><button type="button" aria-label={`${t('authRegisterTab')} — ${t('publicEmployerTitle')}`} onClick={() => openPublicAuth(true)} className="qh-interactive mt-6 inline-flex items-center gap-2 text-sm font-extrabold text-[#9a5714]">{t('authRegisterTab')} <ArrowRight className="h-4 w-4" /></button></motion.article>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <motion.article whileHover={prefersReducedMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="qh-surface rounded-2xl bg-[#f7faf7] p-6 sm:p-7">
+                  <div className="flex items-center gap-3 text-[#102a43]"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#138808] shadow-sm"><Users className="h-6 w-6" /></div><h3 className="font-heading text-xl font-extrabold">{t('publicWorkerTitle')}</h3></div>
+                  <p className="mt-5 text-sm leading-7 text-slate-600">{t('publicWorkerBody')}</p>
+                  <button type="button" onClick={() => setPublicInfoDialog({ kind: 'role', role: 'worker', title: t('publicWorkerTitle'), description: t('publicGuideWorkerDescription'), steps: t('publicGuideWorkerSteps').split('\n').filter(Boolean) })} className="qh-interactive mt-5 inline-flex items-center gap-2 rounded-lg border border-[#138808]/25 bg-white px-3 py-2 text-xs font-extrabold text-[#137348] hover:bg-[#eef8f4]">{t('publicSeeHowWorks')} <ArrowRight className="h-3.5 w-3.5" /></button>
+                  <div><button type="button" aria-label={`${t('authRegisterTab')} — ${t('publicWorkerTitle')}`} onClick={() => { setSelectedRole('worker'); openPublicAuth(true); }} className="qh-interactive mt-4 flex items-center gap-2 text-sm font-extrabold text-[#137348]">{t('authRegisterTab')} <ArrowRight className="h-4 w-4" /></button></div>
+                </motion.article>
+                <motion.article whileHover={prefersReducedMotion ? undefined : { y: -4 }} transition={{ duration: 0.2 }} className="qh-surface rounded-2xl bg-[#fffaf4] p-6 sm:p-7">
+                  <div className="flex items-center gap-3 text-[#102a43]"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#f28c28] shadow-sm"><Briefcase className="h-6 w-6" /></div><h3 className="font-heading text-xl font-extrabold">{t('publicEmployerTitle')}</h3></div>
+                  <p className="mt-5 text-sm leading-7 text-slate-600">{t('publicEmployerBody')}</p>
+                  <button type="button" onClick={() => setPublicInfoDialog({ kind: 'role', role: 'employer', title: t('publicEmployerTitle'), description: t('publicGuideEmployerDescription'), steps: t('publicGuideEmployerSteps').split('\n').filter(Boolean) })} className="qh-interactive mt-5 inline-flex items-center gap-2 rounded-lg border border-[#f28c28]/30 bg-white px-3 py-2 text-xs font-extrabold text-[#9a5714] hover:bg-[#fff3e5]">{t('publicSeeHowWorks')} <ArrowRight className="h-3.5 w-3.5" /></button>
+                  <button type="button" aria-label={`${t('authRegisterTab')} — ${t('publicEmployerTitle')}`} onClick={() => { setSelectedRole('employer'); openPublicAuth(true); }} className="qh-interactive mt-4 flex items-center gap-2 text-sm font-extrabold text-[#9a5714]">{t('authRegisterTab')} <ArrowRight className="h-4 w-4" /></button>
+                </motion.article>
               </div>
             </div>
           </section>
@@ -1313,13 +1354,23 @@ export function Auth({
               <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#138808]">{t('publicNavFeatures')}</p><h2 className="mt-3 font-heading text-3xl font-black tracking-tight text-[#102a43] sm:text-4xl">{t('publicFeaturesTitle')}</h2></div><p className="max-w-xl text-sm leading-7 text-slate-500">{t('publicFeaturesBody')}</p></div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {[
-                  { icon: Search, label: t('publicFeatureJobs') },
-                  { icon: Users, label: t('publicFeatureProfiles') },
-                  { icon: ClipboardList, label: t('publicFeatureWorkforce') },
-                  { icon: CalendarDays, label: t('publicFeatureAttendance') },
-                  { icon: Wallet, label: t('publicFeatureWages') },
-                  { icon: Tractor, label: t('publicFeatureEquipment') },
-                ].map(({ icon: Icon, label }, index) => <motion.div key={label} initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : index * 0.045 }} whileHover={prefersReducedMotion ? undefined : { y: -3 }} className="qh-surface flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-2xl bg-white p-4 text-center"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef8f4] text-[#137348]"><Icon className="h-5 w-5" /></div><span className="text-xs font-bold leading-snug text-slate-700 sm:text-sm">{label}</span></motion.div>)}
+                  { icon: Search, label: t('publicFeatureJobs'), guideKey: 'Jobs' },
+                  { icon: Users, label: t('publicFeatureProfiles'), guideKey: 'Profiles' },
+                  { icon: ClipboardList, label: t('publicFeatureWorkforce'), guideKey: 'Workforce' },
+                  { icon: CalendarDays, label: t('publicFeatureAttendance'), guideKey: 'Attendance' },
+                  { icon: Wallet, label: t('publicFeatureWages'), guideKey: 'Wages' },
+                  { icon: Tractor, label: t('publicFeatureEquipment'), guideKey: 'Equipment' },
+                ].map(({ icon: Icon, label, guideKey }, index) => {
+                  const description = t(`publicGuide${guideKey}Description`);
+                  const steps = t(`publicGuide${guideKey}Steps`).split('\n').filter(Boolean);
+                  return (
+                  <motion.button key={label} type="button" initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : index * 0.045 }} whileHover={prefersReducedMotion ? undefined : { y: -3 }} onClick={() => setPublicInfoDialog({ kind: 'feature', title: label, description, steps })} aria-label={`${t('publicLearnAbout')} ${label}`} className="qh-surface group flex min-h-[148px] flex-col items-center justify-center gap-2 rounded-2xl bg-white p-4 text-center transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#138808]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef8f4] text-[#137348]"><Icon className="h-5 w-5" /></div>
+                    <span className="text-xs font-bold leading-snug text-slate-700 sm:text-sm">{label}</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#137348]">{t('publicLearnMore')} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" /></span>
+                  </motion.button>
+                  );
+                })}
               </div>
               <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#d9e2ec] bg-[#f5f8fa] px-4 py-4 sm:px-5"><Smartphone className="h-6 w-6 shrink-0 text-[#138808]" /><p className="text-sm leading-relaxed text-slate-600">{t('publicMobileAndLanguage')}</p></div>
             </div>
@@ -1377,6 +1428,33 @@ export function Auth({
 
         <div className="fixed bottom-4 right-4 z-30"><VoiceAssistanceToggle currentLang={currentLang} /></div>
         <AccessibleVoiceBar activeTab="authGate" currentLang={currentLang} />
+
+        <AnimatePresence>
+          {publicInfoDialog && (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-5" role="presentation">
+              <motion.button type="button" aria-label={t('publicClose')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPublicInfoDialog(null)} className="absolute inset-0 bg-[#102a43]/45 backdrop-blur-[2px]" />
+              <motion.section role="dialog" aria-modal="true" aria-labelledby="public-info-title" initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }} className="relative z-10 w-full max-w-md max-h-[82vh] overflow-y-auto rounded-2xl border border-[#d9e2ec] bg-white p-5 sm:p-6 shadow-2xl">
+                <div className="flex items-start justify-between gap-4">
+                  <div><p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#138808]">{publicInfoDialog.kind === 'role' ? t('publicRoleWalkthrough') : t('publicFeatureGuide')}</p><h2 id="public-info-title" className="mt-1 font-heading text-xl font-black text-[#102a43] sm:text-2xl">{publicInfoDialog.title}</h2></div>
+                  <button type="button" onClick={() => setPublicInfoDialog(null)} aria-label={t('publicClose')} className="shrink-0 rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#138808]"><X className="h-5 w-5" /></button>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-slate-600">{publicInfoDialog.description}</p>
+                <div className="mt-5 rounded-xl border border-[#d9e2ec] bg-[#f7faf8] p-4">
+                  <p className="text-xs font-extrabold uppercase tracking-wide text-[#137348]">{publicInfoDialog.kind === 'role' ? t('publicHowRoleWorks') : t('publicWhatYouCanDo')}</p>
+                  <ol className="mt-3 space-y-3">
+                    {publicInfoDialog.steps.map((step, index) => <li key={step} className="flex items-start gap-3 text-sm leading-5 text-slate-700"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#138808] text-[11px] font-black text-white">{index + 1}</span><span>{step}</span></li>)}
+                  </ol>
+                </div>
+                <div className="mt-5 flex flex-wrap justify-end gap-2">
+                  {publicInfoDialog.role === 'worker' || publicInfoDialog.role === 'employer' ? (
+                    <button type="button" onClick={() => { setSelectedRole(publicInfoDialog.role as 'worker' | 'employer'); setPublicInfoDialog(null); openPublicAuth(true); }} className="inline-flex items-center gap-2 rounded-xl bg-[#102a43] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#183b56]">{t('authRegisterTab')} <ArrowRight className="h-3.5 w-3.5" /></button>
+                  ) : null}
+                  <button type="button" onClick={() => setPublicInfoDialog(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">{t('publicClose')}</button>
+                </div>
+              </motion.section>
+            </div>
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {isPublicAuthOpen && (

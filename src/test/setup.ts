@@ -56,10 +56,16 @@ if (typeof globalThis.IntersectionObserver === 'undefined') {
     readonly rootMargin = '0px';
     readonly thresholds: ReadonlyArray<number> = [0];
 
-    constructor(_callback: IntersectionObserverCallback) {}
+    constructor(callback: IntersectionObserverCallback) {
+      void callback;
+    }
 
-    observe(_target: Element): void {}
-    unobserve(_target: Element): void {}
+    observe(target: Element): void {
+      void target;
+    }
+    unobserve(target: Element): void {
+      void target;
+    }
     disconnect(): void {}
     takeRecords(): IntersectionObserverEntry[] { return []; }
   };

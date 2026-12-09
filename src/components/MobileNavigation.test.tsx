@@ -39,9 +39,10 @@ describe('Mobile Navigation, Account Drawer & Responsiveness', () => {
   it('renders the public launch page instead of the authenticated mobile drawer for guests', async () => {
     render(<App />);
 
-    const publicHeader = await screen.findByRole('banner');
-    expect(await within(publicHeader).findByRole('button', { name: /^Login$/i })).toBeInTheDocument();
-    expect(within(publicHeader).getByRole('button', { name: /^Register$/i })).toBeInTheDocument();
+    expect((await screen.findAllByRole('button', { name: /^Login$/i })).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: /^Register$/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('navigation', { name: /Main navigation/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Connecting rural talent with local opportunities/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Toggle navigation menu/i)).not.toBeInTheDocument();
   });
 
@@ -135,7 +136,8 @@ describe('Mobile Navigation, Account Drawer & Responsiveness', () => {
 
     const mobileNav = await screen.findByRole('navigation', { name: /Mobile Navigation/i });
     expect(mobileNav).toBeInTheDocument();
-    expect(mobileNav).toHaveTextContent(/Home/i);
+    expect(mobileNav).not.toHaveTextContent(/Home/i);
+    expect(mobileNav).toHaveTextContent(/Bank & Payouts/i);
     expect(mobileNav).toHaveTextContent(/Workers/i);
     expect(mobileNav).toHaveTextContent(/Equipment/i);
     expect(mobileNav).toHaveTextContent(/Post a Job/i);

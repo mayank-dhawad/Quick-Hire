@@ -30,7 +30,6 @@ import { WorkersMapView } from './WorkersMapView';
 import {
   geocodeAddress,
   calculateHaversineDistanceKm,
-  resolveLocalityCoordinates,
   getSavedPreferredLocation,
   savePreferredLocation,
   getRecentLocations,
@@ -42,6 +41,15 @@ import { speakText, getVoiceGuidance } from '../lib/speech';
 import { getTranslation, getSuggestedSkillTags, formatLocalizedCurrency, formatLocalizedNumber } from '../lib/translations';
 import { PostCallDirectHireModal, DirectHireWorkerInfo } from './PostCallDirectHireModal';
 import { getIndianTelUri } from '../lib/phone';
+
+type ManagedAssistedProfile = {
+  id: string;
+  full_name: string | null;
+  phone_number: string | null;
+  category: string | null;
+  location: string | null;
+  created_at: string;
+};
 
 interface WorkersTabProps {
   currentLang?: string;
@@ -57,6 +65,10 @@ interface WorkersTabProps {
   onOpenWorkerDiscovery: (category: string, skill: string) => void;
   onRefreshWorkers?: () => void;
   onAssignmentCreated?: (assignment: Record<string, unknown>, job: Record<string, unknown>) => void;
+  canManageAssistedProfiles?: boolean;
+  assistedProfilesRefreshKey?: number;
+  onCreateAssistedProfile?: () => void;
+  onEditAssistedProfile?: (profileId: string) => void;
 }
 
 export function WorkersTab({
@@ -73,9 +85,43 @@ export function WorkersTab({
   onOpenWorkerDiscovery,
   onRefreshWorkers,
   onAssignmentCreated,
+  canManageAssistedProfiles = false,
+  assistedProfilesRefreshKey = 0,
+  onCreateAssistedProfile,
+  onEditAssistedProfile,
 }: WorkersTabProps) {
   const t = (key: string): string => getTranslation(currentLang, key);
   const suggestedTags = getSuggestedSkillTags(currentLang);
+  const [managedAssistedProfiles, setManagedAssistedProfiles] = React.useState<ManagedAssistedProfile[]>([]);
+  const [assistedProfilesLoading, setAssistedProfilesLoading] = React.useState(false);
+  const activeUserId = user?.id;
+
+  const loadManagedAssistedProfiles = React.useCallback(async () => {
+    if (!activeUserId || !canManageAssistedProfiles) {
+      setManagedAssistedProfiles([]);
+      return;
+    }
+    setAssistedProfilesLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, phone_number, category, location, created_at')
+        .eq('created_by', activeUserId)
+        .eq('is_assisted_profile', true)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setManagedAssistedProfiles((data || []) as ManagedAssistedProfile[]);
+    } catch (error) {
+      console.warn('Assisted worker profiles could not be loaded:', error);
+      setManagedAssistedProfiles([]);
+    } finally {
+      setAssistedProfilesLoading(false);
+    }
+  }, [activeUserId, canManageAssistedProfiles]);
+
+  React.useEffect(() => {
+    void loadManagedAssistedProfiles();
+  }, [loadManagedAssistedProfiles, assistedProfilesRefreshKey]);
 
   // Nearby Search & Geocoding State
   const [jobLocationInput, setJobLocationInput] = React.useState<string>('');
@@ -248,7 +294,6 @@ export function WorkersTab({
           lon,
           label: 'Your Current Location',
         });
-        setSelectedRadiusKm(activeRadius);
         setSortByNearest(true);
         setShowMapView(true);
         setIsLocatingGps(false);
@@ -279,30 +324,11 @@ export function WorkersTab({
     setIsLocating(true);
     setGpsError(null);
     try {
-      const activeRadius = selectedRadiusKm || 50;
+      const activeRadius = selectedRadiusKm ?? 50;
+      // Set the default before awaiting geocoding; later user edits must take precedence.
+      if (selectedRadiusKm === null) setSelectedRadiusKm(activeRadius);
 
-      // 1. Check instant offline locality centroid cache first (0ms latency)
-      const offlineCentroid = resolveLocalityCoordinates(clean);
-      if (offlineCentroid) {
-        const targetLoc: PreferredLocation = {
-          lat: offlineCentroid.latitude,
-          lon: offlineCentroid.longitude,
-          label: offlineCentroid.displayName.split(',')[0] || clean,
-          radiusKm: activeRadius,
-        };
-        setSearchCoords({
-          lat: targetLoc.lat,
-          lon: targetLoc.lon,
-          label: targetLoc.label,
-        });
-        setSelectedRadiusKm(activeRadius);
-        setSortByNearest(true);
-        setShowMapView(true);
-        savePreferredLocation(targetLoc);
-        saveRecentLocation(targetLoc);
-        setRecentLocations(getRecentLocations());
-        return;
-      }
+      // Resolve the entered work/search location through the live geocoder only.
 
       // 2. Throttled Nominatim geocoding
       const res = await geocodeAddress(clean);
@@ -318,7 +344,6 @@ export function WorkersTab({
           lon: targetLoc.lon,
           label: targetLoc.label,
         });
-        setSelectedRadiusKm(activeRadius);
         setSortByNearest(true);
         setShowMapView(true);
         savePreferredLocation(targetLoc);
@@ -350,40 +375,10 @@ export function WorkersTab({
     const q = searchQuery.trim();
     if (!q) return;
 
-    const activeRadius = selectedRadiusKm || 25;
+    const activeRadius = selectedRadiusKm ?? 25;
+    if (selectedRadiusKm === null) setSelectedRadiusKm(activeRadius);
 
-    // Instant offline dictionary check for cities / rural centres (e.g. "Nagpur", "Nagpur, Maharashtra", "Pune")
-    const centroid = resolveLocalityCoordinates(q);
-    if (centroid) {
-      const targetLoc: PreferredLocation = {
-        lat: centroid.latitude,
-        lon: centroid.longitude,
-        label: centroid.displayName,
-        radiusKm: activeRadius,
-      };
-      setSearchCoords((prev) => {
-        if (
-          prev &&
-          Math.abs(prev.lat - centroid.latitude) < 0.001 &&
-          Math.abs(prev.lon - centroid.longitude) < 0.001
-        ) {
-          return prev;
-        }
-        return {
-          lat: centroid.latitude,
-          lon: centroid.longitude,
-          label: centroid.displayName,
-        };
-      });
-      setSelectedRadiusKm(activeRadius);
-      setSortByNearest(true);
-      setShowMapView(true);
-      savePreferredLocation(targetLoc);
-      saveRecentLocation(targetLoc);
-      setRecentLocations(getRecentLocations());
-      return;
-    }
-
+    // Ordinary locality names are resolved only through the live geocoder;
     // Debounced fallback for address/locality names via geocodeAddress
     const timer = setTimeout(async () => {
       if (q.includes(',') || /\b(district|dist|taluka|village|city|state|road|camp)\b/i.test(q)) {
@@ -400,7 +395,6 @@ export function WorkersTab({
             lon: res.longitude,
             label: targetLoc.label,
           });
-          setSelectedRadiusKm(activeRadius);
           setSortByNearest(true);
           setShowMapView(true);
           savePreferredLocation(targetLoc);
@@ -420,20 +414,13 @@ export function WorkersTab({
   const processedWorkers = React.useMemo(() => {
     return filteredWorkers
       .map((w) => {
-        // Resolve worker coordinates strictly from verified database fields (worker -> profile)
-        const lat =
-          w.latitude !== null && w.latitude !== undefined && !isNaN(Number(w.latitude)) && Number(w.latitude) !== 0
-            ? Number(w.latitude)
-            : w.profiles?.latitude !== null && w.profiles?.latitude !== undefined && !isNaN(Number(w.profiles.latitude)) && Number(w.profiles.latitude) !== 0
-            ? Number(w.profiles.latitude)
-            : null;
-
-        const lon =
-          w.longitude !== null && w.longitude !== undefined && !isNaN(Number(w.longitude)) && Number(w.longitude) !== 0
-            ? Number(w.longitude)
-            : w.profiles?.longitude !== null && w.profiles?.longitude !== undefined && !isNaN(Number(w.profiles.longitude)) && Number(w.profiles.longitude) !== 0
-            ? Number(w.profiles.longitude)
-            : null;
+        const rawLat = w.latitude === null || w.latitude === undefined ? NaN : Number(w.latitude);
+        const rawLon = w.longitude === null || w.longitude === undefined ? NaN : Number(w.longitude);
+        const hasCoordinates = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 &&
+          Number.isFinite(rawLon) && rawLon >= -180 && rawLon <= 180 &&
+          !(rawLat === 0 && rawLon === 0);
+        const lat = hasCoordinates ? rawLat : null;
+        const lon = hasCoordinates ? rawLon : null;
 
         // Genuine coordinates only — distance calculated strictly from verified worker coordinates
         let distanceKm: number | null = null;
@@ -471,7 +458,11 @@ export function WorkersTab({
 
   // Count workers with coordinates for map
   const workersWithCoordsCount = processedWorkers.filter(
-    (w) => w.latitude !== null && w.longitude !== null && !isNaN(Number(w.latitude)) && !isNaN(Number(w.longitude))
+    (w) => w.latitude !== null && w.longitude !== null &&
+      Number.isFinite(Number(w.latitude)) && Number.isFinite(Number(w.longitude)) &&
+      Number(w.latitude) >= -90 && Number(w.latitude) <= 90 &&
+      Number(w.longitude) >= -180 && Number(w.longitude) <= 180 &&
+      !(Number(w.latitude) === 0 && Number(w.longitude) === 0)
   ).length;
 
   return (
@@ -508,13 +499,15 @@ export function WorkersTab({
             </button>
           )}
 
-          <button
-            onClick={onRegisterSkillProfile}
-            className="px-4 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-2xs"
-          >
-            <PlusCircle className="w-4 h-4 text-brand-600" />
-            <span>{t('registerSkillProfile')}</span>
-          </button>
+          {!canManageAssistedProfiles && (
+            <button
+              onClick={onRegisterSkillProfile}
+              className="px-4 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-2xs"
+            >
+              <PlusCircle className="w-4 h-4 text-brand-600" />
+              <span>{t('registerSkillProfile')}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -540,6 +533,47 @@ export function WorkersTab({
         </div>
       ) : (
         <>
+          {canManageAssistedProfiles && (
+            <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-heading font-bold text-base text-slate-900">Assisted worker profiles</h2>
+                  <p className="text-xs text-slate-500 mt-1">Profiles created by your employer account. Reopen one to update its details without creating a duplicate.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onCreateAssistedProfile}
+                  disabled={!onCreateAssistedProfile}
+                  className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 px-3.5 py-2.5 text-xs font-bold text-white transition-colors"
+                >
+                  <PlusCircle className="w-4 h-4" /> Add assisted worker
+                </button>
+              </div>
+              {assistedProfilesLoading ? (
+                <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="w-4 h-4 animate-spin" /> Loading your profiles…</div>
+              ) : managedAssistedProfiles.length === 0 ? (
+                <p className="text-xs text-slate-500">You have not created any assisted worker profiles yet.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {managedAssistedProfiles.map((profile) => (
+                    <div key={profile.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-800 truncate">{profile.full_name || 'Worker profile'}</p>
+                        <p className="text-xs text-slate-500 truncate">{profile.phone_number || 'No phone number'}{profile.category ? ` · ${profile.category}` : ''}</p>
+                        {profile.location && <p className="text-[11px] text-slate-500 truncate mt-0.5">{profile.location}</p>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onEditAssistedProfile?.(profile.id)}
+                        disabled={!onEditAssistedProfile}
+                        className="shrink-0 rounded-lg border border-brand-200 bg-white px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
+                      >Edit</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
           {/* SEARCH AND FILTERS */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row gap-3">
@@ -1079,14 +1113,10 @@ export function WorkersTab({
                         </span>
                       )}
 
-                      {(worker.profiles?.village || worker.profiles?.district || worker.profiles?.location) ? (
+                      {worker.preferred_work_location ? (
                         <span className="inline-flex items-center gap-1 text-slate-600 text-xs">
                           <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[180px]">
-                            {worker.profiles?.village
-                              ? `${worker.profiles.village}, ${worker.profiles.district || ''}`
-                              : worker.profiles?.district || worker.profiles?.location}
-                          </span>
+                          <span className="truncate max-w-[180px]">{worker.preferred_work_location}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-slate-400 text-xs italic">

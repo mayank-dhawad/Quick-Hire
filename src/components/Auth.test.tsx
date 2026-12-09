@@ -76,6 +76,27 @@ describe('QuickHire public landing and authentication entry', () => {
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Enter 10-digit mobile number/i)).toBeInTheDocument();
   });
+
+  it('opens a concise role-specific walkthrough and closes it with Escape', async () => {
+    render(<Auth isGate currentLang="English" />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'See how it works' })[0]);
+    expect(screen.getByRole('dialog', { name: 'For workers' })).toBeInTheDocument();
+    expect(screen.getByText(/Create a worker account and add your skills/i)).toBeInTheDocument();
+    expect(screen.getByRole('dialog').querySelectorAll('li')).toHaveLength(4);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'For workers' })).not.toBeInTheDocument());
+  });
+
+  it('opens a feature guide when a public feature tile is selected', () => {
+    render(<Auth isGate currentLang="English" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Learn about Worker profiles' }));
+    expect(screen.getByRole('dialog', { name: 'Worker profiles' })).toBeInTheDocument();
+    expect(screen.getByText(/Private account and payment details remain separate from public profile information/i)).toBeInTheDocument();
+    expect(screen.getByText(/What you can do/i)).toBeInTheDocument();
+  });
 });
 
 describe('Auth Component with Supabase Native Phone Authentication', () => {
@@ -451,4 +472,55 @@ describe('Auth Component with Supabase Native Phone Authentication', () => {
     expect(screen.getByText(/Already have an account\?/i)).toBeInTheDocument();
     expect(screen.getByText(/Minimum 6 characters required/i)).toBeInTheDocument();
   });
+
+  it('rejects an existing account with an unrecognized role instead of routing it as a worker', async () => {
+    const onLoginSuccessMock = vi.fn();
+    let maybeSingleCalls = 0;
+    const queryBuilder: Record<string, unknown> = {
+      select: vi.fn(() => queryBuilder),
+      eq: vi.fn(() => queryBuilder),
+      maybeSingle: vi.fn().mockImplementation(async () => {
+        maybeSingleCalls += 1;
+        if (maybeSingleCalls === 1) {
+          return { data: null, error: null }; // No verified administrator grant.
+        }
+        return {
+          data: { id: 'mock-user-1', role: 'unexpected-role', account_status: 'active' },
+          error: null,
+        };
+      }),
+      single: vi.fn().mockResolvedValue({ data: null, error: null }),
+      insert: vi.fn().mockResolvedValue({ data: null, error: null }),
+      update: vi.fn(() => queryBuilder),
+      delete: vi.fn(() => queryBuilder),
+    };
+    vi.mocked(supabase.from).mockImplementation(() => queryBuilder as never);
+
+    render(
+      <Auth
+        isOpen={true}
+        isGate={false}
+        currentLang="English"
+        onLoginSuccess={onLoginSuccessMock}
+      />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(/Enter 10-digit mobile number/i), {
+      target: { value: '9876543210' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Send OTP/i }));
+    await waitFor(() => expect(screen.getByPlaceholderText(/Enter 6-digit OTP/i)).toBeInTheDocument());
+
+    fireEvent.change(screen.getByPlaceholderText(/Enter 6-digit OTP/i), {
+      target: { value: '654321' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Verify & Sign In/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/account role could not be verified/i)).toBeInTheDocument();
+    });
+    expect(onLoginSuccessMock).not.toHaveBeenCalled();
+    expect(supabase.auth.signOut).toHaveBeenCalled();
+  });
+
 });

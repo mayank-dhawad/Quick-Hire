@@ -16,7 +16,8 @@ export function PwaInstallBanner({
   const [showIosGuide, setShowIosGuide] = useState(forceShowIosHelp);
   const [installing, setInstalling] = useState(false);
 
-  const shouldShow = isInstallable || forceShowIosHelp;
+  // iOS Safari does not fire beforeinstallprompt; show its manual Add to Home Screen guide directly.
+  const shouldShow = isInstallable || isIos || forceShowIosHelp;
 
   if (!shouldShow && !showIosGuide) {
     return null;

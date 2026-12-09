@@ -49,7 +49,9 @@ describe('QuickHire Application Routing & Access Isolation', () => {
     expect(window.location.pathname).toBe('/');
 
     // User/Worker Login button must be visible in public navigation
-    expect(screen.getByRole('button', { name: /^Login$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Login$/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: /^Register$/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { name: /Connecting rural talent with local opportunities/i })).toBeInTheDocument();
 
     // Must NOT render Admin Security Portal or Admin Dashboard suite
     expect(screen.queryByText(/Administrator Authentication/i)).not.toBeInTheDocument();
@@ -69,6 +71,73 @@ describe('QuickHire Application Routing & Access Isolation', () => {
 
     // Admin authentication features must be present
     expect(screen.getByText(/Public Portal/i)).toBeInTheDocument();
+  });
+
+  it('repairs a missing workers row when an existing worker session is restored', async () => {
+    const mockUser = {
+      id: 'legacy-worker-user',
+      email: 'legacy-worker@quickhire.in',
+      user_metadata: { full_name: 'Legacy Worker' },
+    };
+    const { supabase } = await import('../lib/supabase');
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { user: mockUser as unknown as import('@supabase/supabase-js').User } as unknown as import('@supabase/supabase-js').Session },
+      error: null,
+    });
+
+    const workerInsert = vi.fn().mockResolvedValue({ data: null, error: null });
+    vi.mocked(supabase.from).mockImplementation(((table: string) => {
+      const builder: Record<string, unknown> = {};
+      builder.select = vi.fn(() => builder);
+      builder.eq = vi.fn(() => builder);
+      builder.in = vi.fn(() => builder);
+      builder.order = vi.fn(() => builder);
+      builder.single = vi.fn().mockResolvedValue({ data: null, error: null });
+      builder.maybeSingle = vi.fn().mockResolvedValue(
+        table === 'profiles'
+          ? { data: { id: mockUser.id, role: 'worker', account_status: 'active', can_manage_rentals: false }, error: null }
+          : { data: null, error: null }
+      );
+      builder.insert = workerInsert;
+      builder.upsert = vi.fn().mockResolvedValue({ data: null, error: null });
+      builder.update = vi.fn(() => builder);
+      return builder;
+    }) as unknown as typeof supabase.from);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(workerInsert).toHaveBeenCalledWith({
+        id: mockUser.id,
+        category: 'Daily work',
+        skills: [],
+        is_available: true,
+      });
+    });
+  });
+
+  it('does not trust a forged browser admin-session marker to open the admin console', async () => {
+    const { supabase } = await import('../lib/supabase');
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: null }, error: null });
+    sessionStorage.setItem('quickhire_admin_auth_session', JSON.stringify({
+      user: { id: 'forged-admin-user', email: 'fake@example.com' },
+      adminRole: 'super_admin',
+      authMethod: 'email',
+      verifiedIdentifier: 'fake@example.com',
+      authenticatedAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
+      sessionToken: 'forged-session-token',
+    }));
+
+    window.history.pushState(null, '', '/admin');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Administrator Authentication/i)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText(/Overview & Metrics/i)).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe('/admin');
   });
 
   it('allows admin users with saved session to visit root "/" without forced redirect to "/admin"', async () => {

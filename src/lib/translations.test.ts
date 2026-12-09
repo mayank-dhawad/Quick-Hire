@@ -205,6 +205,34 @@ describe('Multilingual Translation Dictionary', () => {
     }
   });
 
+
+  describe('Public role and feature guide localization', () => {
+    const guideKeys = [
+      'publicSeeHowWorks', 'publicLearnMore',
+      'publicGuideWorkerDescription', 'publicGuideWorkerSteps',
+      'publicGuideEmployerDescription', 'publicGuideEmployerSteps',
+      'publicGuideJobsDescription', 'publicGuideJobsSteps',
+      'publicGuideProfilesDescription', 'publicGuideProfilesSteps',
+      'publicGuideWorkforceDescription', 'publicGuideWorkforceSteps',
+      'publicGuideAttendanceDescription', 'publicGuideAttendanceSteps',
+      'publicGuideWagesDescription', 'publicGuideWagesSteps',
+      'publicGuideEquipmentDescription', 'publicGuideEquipmentSteps',
+    ];
+
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const key of guideKeys) {
+        it(`provides localized public guide copy for "${key}" in ${lang}`, () => {
+          const value = getTranslation(lang, key);
+          expect(value.trim().length).toBeGreaterThan(0);
+          expect(value).not.toBe(key);
+          if (key.endsWith('Steps')) {
+            expect(value.split('\n').length).toBeGreaterThanOrEqual(3);
+          }
+        });
+      }
+    }
+  });
+
   describe('Unicode NFC Normalization & Script Encoding', () => {
     it('maintains valid UTF-8 NFC representation without encoding corruption', () => {
       const hindiSample = translations['हिंदी (Hindi)']['heroTitle'];
@@ -287,4 +315,136 @@ describe('Multilingual Translation Dictionary', () => {
       }
     }
   });
+
+  describe('Role dashboard localization coverage', () => {
+    const dashboardKeys = [
+      "dashboardPreviousProfileQuestion",
+      "dashboardPermanentAccount",
+      "dashboardSkillsLabel",
+      "dashboardAppliedJobs",
+      "dashboardCompletedWork",
+      "dashboardReviewsRatings",
+      "dashboardDirectPayoutSetup",
+      "dashboardSavedUpiId",
+      "dashboardBankAccountIfsc",
+      "dashboardPayoutReadiness",
+      "dashboardAppliedActiveWorkRecords",
+      "dashboardLoadingJobRecords",
+      "dashboardBrowseJobsFeed",
+      "dashboardAssignmentConfirmed",
+      "dashboardWageSettlementReceived",
+      "dashboardEquipmentRentalActivity",
+      "dashboardNotificationsSmsHistory",
+      "dashboardEmployerReportedAgreement",
+      "dashboardInAppApplication",
+      "dashboardNoShow",
+      "dashboardAttendanceConfirmedReady",
+      "dashboardFullyPaid",
+      "dashboardLoadingPreviouslyHired",
+      "dashboardEmployerSettlementsHistory",
+      "dashboardLoadingPaymentHistory",
+      "dashboardOneTimeClaimCode",
+      "dashboardCallWorker",
+      "dashboardHireAcceptWorker",
+      "dashboardDeclineApplicant",
+      "dashboardMarkDidNotArrive",
+      "dashboardRateWorkerPerformance",
+      "dashboardLinkingProfile",
+      "dashboardLinkMyProfile"
+];
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const key of dashboardKeys) {
+        it(`provides a translated role-dashboard label for "${key}" in ${lang}`, () => {
+          const value = translations[lang]?.[key] || '';
+          expect(value.trim().length).toBeGreaterThan(0);
+          expect(value).not.toBe(key);
+        });
+      }
+    }
+  });
+
+
+  describe('Public landing localization coverage', () => {
+    const publicKeys = [
+      "publicPlatformIdentity",
+      "language",
+      "publicPlatformTitle",
+      "publicGetStarted",
+      "publicWorkerLabel",
+      "publicEmployerLabel",
+      "publicStepLabel",
+      "notifications",
+      "publicSafetyBadge"
+];
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const key of publicKeys) {
+        it(`provides a localized public-page label for "${key}" in ${lang}`, () => {
+          const value = translations[lang]?.[key] || '';
+          expect(value.trim().length).toBeGreaterThan(0);
+          expect(value).not.toBe(key);
+        });
+      }
+    }
+  });
+
+
+  describe('Role dashboard supporting-tab localization coverage', () => {
+    const supportingKeys = [
+      "workersVerifiedLocalTalent",
+      "workersAssistedProfiles",
+      "workersAssistedProfilesDescription",
+      "workersAddAssistedWorker",
+      "workersLoadingProfiles",
+      "workersNoAssistedProfiles",
+      "workersProfileFallback",
+      "workersNoPhoneFallback",
+      "workersEdit",
+      "workersClear",
+      "workersCustomRadius",
+      "workersNear",
+      "workersNoResultsTip",
+      "workersClearAllFilters",
+      "workersDailyWage",
+      "workersExperience",
+      "workersVerifiedSkills",
+      "workersListenSearchInstructions",
+      "bankInstantZeroPercent",
+      "bankCopyAccountNumber",
+      "bankCopyIfsc",
+      "bankCopyUpiId",
+      "bankRefreshPassbook",
+      "bankCopyUtr",
+      "bankEmptyLedgerDescription",
+      "bankListenOverview",
+      "bankListenAccountGuidance",
+      "bankListenBankNameGuidance",
+      "bankListenConfirmAccountGuidance",
+      "bankListenIfscGuidance",
+      "bankListenUpiGuidance",
+      "homeEmploymentDomains",
+      "homeTransparentProcess",
+      "homeLiveWorkDemand",
+      "homePostFirstJob",
+      "homeListenPublicNotice",
+      "homeListenJobDetails",
+      "equipmentClearSearch",
+      "equipmentResetFilters",
+      "equipmentSearchPlaceholder",
+      "equipmentEmptyStateDescription",
+      "equipmentNoDeposit",
+      "equipmentListenOverview",
+      "equipmentMachineOwnerFallback",
+      "equipmentOwnerLabel"
+];
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const key of supportingKeys) {
+        it(`provides an explicit supporting-tab translation for "${key}" in ${lang}`, () => {
+          const value = translations[lang]?.[key] || '';
+          expect(value.trim().length).toBeGreaterThan(0);
+          expect(value).not.toBe(key);
+        });
+      }
+    }
+  });
+
 });

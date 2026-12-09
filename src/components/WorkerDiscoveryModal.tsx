@@ -6,7 +6,6 @@ import { Phone, Star, Search, UserCheck, MapPin, IndianRupee, Lock, Users, Loade
 import { speakText, getVoiceGuidance, getWorkerSpeechText } from '../lib/speech';
 import { VoiceSpeakerButton } from './VoiceSpeakerButton';
 import { getTranslation } from '../lib/translations';
-import { resolveLocalityCoordinates } from '../lib/geocoding';
 
 export type WorkerCategory = 'Agriculture' | 'Construction' | 'Daily work' | 'Skilled self-employed';
 
@@ -154,19 +153,14 @@ export function WorkerDiscoveryModal({
       // If unmigrated (lacks 'latitude') or empty, fall back to table query.
       if (!viewError && Array.isArray(viewData) && viewData.length > 0 && 'latitude' in (viewData[0] || {})) {
         const mapped = (viewData as Record<string, unknown>[]).map((row: Record<string, unknown>) => {
-          let lat = row.latitude !== null && row.latitude !== undefined && !isNaN(Number(row.latitude)) && Number(row.latitude) !== 0 ? Number(row.latitude) : null;
-          let lon = row.longitude !== null && row.longitude !== undefined && !isNaN(Number(row.longitude)) && Number(row.longitude) !== 0 ? Number(row.longitude) : null;
+          const rawLat = row.latitude === null || row.latitude === undefined ? NaN : Number(row.latitude);
+          const rawLon = row.longitude === null || row.longitude === undefined ? NaN : Number(row.longitude);
+          const hasCoordinates = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 &&
+            Number.isFinite(rawLon) && rawLon >= -180 && rawLon <= 180 &&
+            !(rawLat === 0 && rawLon === 0);
+          const lat = hasCoordinates ? rawLat : null;
+          const lon = hasCoordinates ? rawLon : null;
 
-          if (lat === null || lon === null) {
-            const locText = (row.preferred_work_location as string) || (row.location as string) || (row.city as string) || (row.district as string);
-            if (locText && locText.trim()) {
-              const centroid = resolveLocalityCoordinates(locText);
-              if (centroid) {
-                lat = centroid.latitude;
-                lon = centroid.longitude;
-              }
-            }
-          }
 
           return {
             id: row.id,
@@ -175,7 +169,7 @@ export function WorkerDiscoveryModal({
             experience_years: row.experience_years,
             daily_wage: row.daily_wage,
             experience_description: row.experience_description,
-            preferred_work_location: row.preferred_work_location,
+            preferred_work_location: row.preferred_work_location || row.location || null,
             availability_status: row.is_available ? 'available' : 'unavailable',
             average_rating: row.average_rating,
             is_available: row.is_available,
@@ -186,13 +180,13 @@ export function WorkerDiscoveryModal({
               full_name: row.full_name,
               phone_number: null,
               is_assisted_profile: row.is_assisted_profile,
-              location: row.location,
-              village: row.village,
-              city: row.city,
-              district: row.district,
-              state: row.state,
-              latitude: lat,
-              longitude: lon,
+              location: row.preferred_work_location || row.location || null,
+              village: null,
+              city: null,
+              district: null,
+              state: null,
+              latitude: null,
+              longitude: null,
             },
           };
         });
@@ -209,8 +203,8 @@ export function WorkerDiscoveryModal({
       let query = supabase
         .from('workers')
         .select(`
-          id, category, skills, experience_years, average_rating, is_available, location, latitude, longitude, geocoded_address, preferred_work_location,
-          profiles ( id, full_name, is_assisted_profile, location, village, city, district, state, daily_wage, latitude, longitude, geocoded_address )
+          id, category, skills, experience_years, average_rating, is_available, latitude, longitude, preferred_work_location, daily_wage, experience_description,
+          profiles ( id, full_name, is_assisted_profile, daily_wage, preferred_work_location )
         `)
         .eq('is_available', true);
 
@@ -226,8 +220,8 @@ export function WorkerDiscoveryModal({
         let minimalQuery = supabase
           .from('workers')
           .select(`
-            id, category, skills, experience_years, average_rating, is_available, location, latitude, longitude,
-            profiles ( id, full_name, is_assisted_profile, location, village, district, state, latitude, longitude )
+            id, category, skills, experience_years, average_rating, is_available, latitude, longitude,
+            profiles ( id, full_name, is_assisted_profile, daily_wage, preferred_work_location )
           `)
           .eq('is_available', true);
 
@@ -246,36 +240,15 @@ export function WorkerDiscoveryModal({
       if (!error && Array.isArray(workerRows)) {
         const normalized = (workerRows as Record<string, unknown>[]).map((row: Record<string, unknown>) => {
           const prof = (row.profiles && typeof row.profiles === 'object' ? row.profiles : {}) as Record<string, unknown>;
-          const compositeLoc =
-            prof.location ||
-            row.location ||
-            [prof.village, prof.city, prof.district, prof.state].filter(Boolean).join(', ') ||
-            null;
-
-          let lat =
-            row.latitude !== null && row.latitude !== undefined && !isNaN(Number(row.latitude)) && Number(row.latitude) !== 0
-              ? Number(row.latitude)
-              : prof.latitude !== null && prof.latitude !== undefined && !isNaN(Number(prof.latitude)) && Number(prof.latitude) !== 0
-              ? Number(prof.latitude)
-              : null;
-
-          let lon =
-            row.longitude !== null && row.longitude !== undefined && !isNaN(Number(row.longitude)) && Number(row.longitude) !== 0
-              ? Number(row.longitude)
-              : prof.longitude !== null && prof.longitude !== undefined && !isNaN(Number(prof.longitude)) && Number(prof.longitude) !== 0
-              ? Number(prof.longitude)
-              : null;
-
-          if (lat === null || lon === null) {
-            const locText = (row.preferred_work_location as string) || (compositeLoc as string);
-            if (locText && locText.trim()) {
-              const centroid = resolveLocalityCoordinates(locText);
-              if (centroid) {
-                lat = centroid.latitude;
-                lon = centroid.longitude;
-              }
-            }
-          }
+          const workLocation = (row.preferred_work_location as string) ||
+            (prof.preferred_work_location as string) || null;
+          const rawLat = row.latitude === null || row.latitude === undefined ? NaN : Number(row.latitude);
+          const rawLon = row.longitude === null || row.longitude === undefined ? NaN : Number(row.longitude);
+          const hasCoordinates = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 &&
+            Number.isFinite(rawLon) && rawLon >= -180 && rawLon <= 180 &&
+            !(rawLat === 0 && rawLon === 0);
+          const lat = hasCoordinates ? rawLat : null;
+          const lon = hasCoordinates ? rawLon : null;
 
           return {
             id: row.id,
@@ -284,7 +257,7 @@ export function WorkerDiscoveryModal({
             experience_years: row.experience_years,
             daily_wage: prof.daily_wage || row.daily_wage || null,
             experience_description: row.experience_description || null,
-            preferred_work_location: row.preferred_work_location || compositeLoc,
+            preferred_work_location: workLocation,
             availability_status: row.is_available ? 'available' : 'unavailable',
             average_rating: row.average_rating,
             is_available: row.is_available,
@@ -295,13 +268,13 @@ export function WorkerDiscoveryModal({
               full_name: prof.full_name || null,
               phone_number: null, // Protected: retrieved exclusively via authorized get_worker_contact_phone RPC
               is_assisted_profile: prof.is_assisted_profile ?? false,
-              location: compositeLoc,
-              village: prof.village || null,
-              city: prof.city || null,
-              district: prof.district || null,
-              state: prof.state || null,
-              latitude: lat,
-              longitude: lon,
+              location: workLocation,
+              village: null,
+              city: null,
+              district: null,
+              state: null,
+              latitude: null,
+              longitude: null,
             },
           };
         });

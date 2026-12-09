@@ -60,13 +60,15 @@ BEGIN
         ALTER TABLE public.workers ADD COLUMN experience_description TEXT;
     END IF;
 
-    -- preferred_work_location
+    -- preferred_work_location is the canonical worker operating-area field.
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'workers' AND column_name = 'preferred_work_location'
     ) THEN
         ALTER TABLE public.workers ADD COLUMN preferred_work_location TEXT;
     END IF;
+    COMMENT ON COLUMN public.workers.preferred_work_location IS
+      'Worker-selected preferred work area. Source of truth for directory/map location; not a residential address.';
 
     -- availability_status
     IF NOT EXISTS (
@@ -76,6 +78,29 @@ BEGIN
         ALTER TABLE public.workers ADD COLUMN availability_status TEXT;
     END IF;
 END $$;
+
+-- Copy legacy preferred-work-area text only when the optional legacy profile
+-- column exists. Never infer coordinates or residential locations.
+DO $copy_preferred_work_location$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'profiles'
+          AND column_name = 'preferred_work_location'
+    ) THEN
+        EXECUTE $copy_sql$
+            UPDATE public.workers w
+            SET preferred_work_location = NULLIF(BTRIM(p.preferred_work_location), '')
+            FROM public.profiles p
+            WHERE p.id = w.id
+              AND NULLIF(BTRIM(w.preferred_work_location), '') IS NULL
+              AND NULLIF(BTRIM(p.preferred_work_location), '') IS NOT NULL
+        $copy_sql$;
+    END IF;
+END;
+$copy_preferred_work_location$;
 
 -- ------------------------------------------------------------------------------
 -- SECTION 2: SAFE, NON-DESTRUCTIVE DATA BACKFILL
@@ -107,7 +132,9 @@ ALTER TABLE public.workers ALTER COLUMN availability_status SET DEFAULT 'availab
 -- phone numbers, and private residential addresses.
 -- Filters exclusively to eligible worker profiles, excluding admin and inactive accounts.
 
-CREATE OR REPLACE VIEW public.public_worker_directory AS
+CREATE OR REPLACE VIEW public.public_worker_directory
+WITH (security_invoker = true)
+AS
 SELECT
     w.id,
     p.full_name,
@@ -115,15 +142,16 @@ SELECT
     w.skills,
     w.experience_years,
     COALESCE(w.daily_wage, p.daily_wage) AS daily_wage,
-    w.experience_description,
-    w.preferred_work_location,
     w.average_rating,
     w.is_available,
-    COALESCE(w.location, p.location, CONCAT_WS(', ', NULLIF(p.village, ''), NULLIF(p.district, ''), NULLIF(p.state, ''))) AS location,
-    p.village,
-    p.district,
-    p.state,
-    p.is_assisted_profile
+    NULLIF(BTRIM(w.preferred_work_location), '') AS location,
+    NULL::text AS village,
+    NULL::text AS city,
+    NULL::text AS district,
+    NULL::text AS state,
+    p.is_assisted_profile,
+    NULL::double precision AS latitude,
+    NULL::double precision AS longitude
 FROM public.workers w
 JOIN public.profiles p ON p.id = w.id
 WHERE w.is_available = true
@@ -133,8 +161,9 @@ WHERE w.is_available = true
 COMMENT ON VIEW public.public_worker_directory IS
   'Whitelisted public directory view. Strictly omits banking details, account numbers, IFSC codes, UPI IDs, emails, phone numbers, and private residential addresses.';
 
--- Grant read access on the public directory view to both anonymous visitors and authenticated users
-GRANT SELECT ON public.public_worker_directory TO anon, authenticated;
+-- Worker discovery is available only to authenticated users.
+REVOKE ALL ON public.public_worker_directory FROM PUBLIC, anon;
+GRANT SELECT ON public.public_worker_directory TO authenticated;
 
 -- ------------------------------------------------------------------------------
 -- SECTION 4: PURGE LEGACY BROAD POLICIES & ENFORCE STRICT RLS
@@ -151,11 +180,11 @@ DROP POLICY IF EXISTS "Profiles select policy" ON public.profiles;
 DROP POLICY IF EXISTS "profiles_select_policy" ON public.profiles;
 
 -- Dynamic cleanup of any other permissive SELECT policy on profiles
-DO $$
+DO $cleanup$
 DECLARE
-    r RECORD;
+    policy_record RECORD;
 BEGIN
-    FOR r IN (
+    FOR policy_record IN (
         SELECT policyname
         FROM pg_policies
         WHERE schemaname = 'public'
@@ -163,9 +192,10 @@ BEGIN
           AND cmd = 'SELECT'
           AND qual = 'true'
     ) LOOP
-        EXECUTE format('DROP POLICY IF EXISTS %I ON public.profiles;', r.policyname);
+        EXECUTE format('DROP POLICY IF EXISTS %I ON public.profiles;', policy_record.policyname);
     END LOOP;
-END $$;
+END;
+$cleanup$;
 
 -- 4.2 Create strict, least-privilege SELECT policy on profiles
 -- Users can only read:
@@ -232,11 +262,11 @@ DROP POLICY IF EXISTS "Workers select policy" ON public.workers;
 DROP POLICY IF EXISTS "workers_select_policy" ON public.workers;
 
 -- Dynamic cleanup of any other permissive SELECT policy on workers
-DO $$
+DO $cleanup_workers$
 DECLARE
-    r RECORD;
+    worker_policy_record RECORD;
 BEGIN
-    FOR r IN (
+    FOR worker_policy_record IN (
         SELECT policyname
         FROM pg_policies
         WHERE schemaname = 'public'
@@ -244,9 +274,10 @@ BEGIN
           AND cmd = 'SELECT'
           AND qual = 'true'
     ) LOOP
-        EXECUTE format('DROP POLICY IF EXISTS %I ON public.workers;', r.policyname);
+        EXECUTE format('DROP POLICY IF EXISTS %I ON public.workers;', worker_policy_record.policyname);
     END LOOP;
-END $$;
+END;
+$cleanup_workers$;
 
 -- 4.6 Workers SELECT policy: self, managed assisted workers, active job employer, or admin
 DROP POLICY IF EXISTS "workers_strict_select_policy" ON public.workers;

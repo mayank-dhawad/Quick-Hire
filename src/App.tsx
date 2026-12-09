@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { Auth } from './components/Auth';
+import { PublicLandingPage } from './components/PublicLandingPage';
 import { EmojiIcon } from './components/EmojiIcon';
 import { supabase } from './lib/supabase';
 import { User } from '@supabase/supabase-js';
@@ -32,7 +33,6 @@ import { VoiceSpeakerButton } from './components/VoiceSpeakerButton';
 import { AccessibleVoiceBar } from './components/AccessibleVoiceBar';
 import { VoiceAssistanceToggle } from './components/VoiceAssistanceToggle';
 import { extractErrorMessage } from './lib/errorHandler';
-import { resolveLocalityCoordinates } from './lib/geocoding';
 
 // Lazy-loaded modals for code splitting and ultra-fast initial load
 const WorkerDiscoveryModal = lazy(() => import('./components/WorkerDiscoveryModal').then(m => ({ default: m.WorkerDiscoveryModal })));
@@ -58,7 +58,7 @@ import {
   AppRoute,
   AdminRoute,
 } from './lib/adminRouter';
-import { getStoredAdminSession, clearAdminSession, verifyAdminStatus, ensureAdminSession } from './lib/adminAuth';
+import { clearAdminSession, verifyAdminStatus, ensureAdminSession } from './lib/adminAuth';
 
 // Lazy-loaded Admin modules
 const AdminLogin = lazy(() => import('./components/admin/AdminLogin'));
@@ -168,7 +168,12 @@ export default function App() {
 
   // Modals state
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [registrationRole, setRegistrationRole] = useState<'worker' | 'employer'>('worker');
   const [isWorkerModalOpen, setIsWorkerModalOpen] = useState(false);
+  const [isAssistedProfileModalOpen, setIsAssistedProfileModalOpen] = useState(false);
+  const [assistedWorkerIdToEdit, setAssistedWorkerIdToEdit] = useState<string | null>(null);
+  const [assistedProfilesRefreshKey, setAssistedProfilesRefreshKey] = useState(0);
   const [isDiscoveryOpen, setIsDiscoveryOpen] = useState(false);
   const [isJobModalOpen, setIsJobModalOpen] = useState(false);
   const [showEmployerDashboard, setShowEmployerDashboard] = useState(false);
@@ -253,14 +258,14 @@ export default function App() {
   interface ToastItem {
     id: string;
     message: string;
-    type: 'success' | 'error' | 'info';
+    type: 'success' | 'error' | 'flag';
   }
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   // GIGW Accessibility Font Size state ('normal' | 'large' | 'larger')
   const [fontSizeZoom, setFontSizeZoom] = useState<'normal' | 'large' | 'larger'>('normal');
 
   const showToast = useCallback(
-    (message: string, type: 'success' | 'error' | 'info' = 'success', speak = true) => {
+    (message: string, type: 'success' | 'error' | 'flag' = 'success', speak = true) => {
       const id = 'toast_' + Date.now();
       setToasts((prev) => [...prev, { id, message, type }]);
       if (speak) {
@@ -375,20 +380,13 @@ export default function App() {
       // proceed to the resilient table fallback which directly reads coordinates from workers and profiles.
       if (!viewError && Array.isArray(viewData) && viewData.length > 0 && 'latitude' in (viewData[0] || {})) {
         const mapped = (viewData as Record<string, unknown>[]).map((row: Record<string, unknown>) => {
-          let lat = row.latitude !== null && row.latitude !== undefined && !isNaN(Number(row.latitude)) && Number(row.latitude) !== 0 ? Number(row.latitude) : null;
-          let lon = row.longitude !== null && row.longitude !== undefined && !isNaN(Number(row.longitude)) && Number(row.longitude) !== 0 ? Number(row.longitude) : null;
-
-          // If numeric coordinates are absent on the row, check if the declared locality resolves via offline centroid
-          if (lat === null || lon === null) {
-            const locText = (row.preferred_work_location as string) || (row.location as string) || (row.city as string) || (row.district as string);
-            if (locText && locText.trim()) {
-              const centroid = resolveLocalityCoordinates(locText);
-              if (centroid) {
-                lat = centroid.latitude;
-                lon = centroid.longitude;
-              }
-            }
-          }
+          const rawLat = row.latitude === null || row.latitude === undefined ? NaN : Number(row.latitude);
+          const rawLon = row.longitude === null || row.longitude === undefined ? NaN : Number(row.longitude);
+          const hasCoordinates = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 &&
+            Number.isFinite(rawLon) && rawLon >= -180 && rawLon <= 180 &&
+            !(rawLat === 0 && rawLon === 0);
+          const lat = hasCoordinates ? rawLat : null;
+          const lon = hasCoordinates ? rawLon : null;
 
           return {
             id: row.id,
@@ -397,7 +395,7 @@ export default function App() {
             experience_years: row.experience_years,
             daily_wage: row.daily_wage,
             experience_description: row.experience_description,
-            preferred_work_location: row.preferred_work_location,
+            preferred_work_location: row.preferred_work_location || row.location || null,
             availability_status: row.is_available ? 'available' : 'unavailable',
             average_rating: row.average_rating,
             is_available: row.is_available,
@@ -408,13 +406,13 @@ export default function App() {
               full_name: row.full_name,
               phone_number: null, // Phone numbers retrieved via authorized get_worker_contact_phone RPC
               is_assisted_profile: row.is_assisted_profile,
-              location: row.location,
-              village: row.village,
-              city: row.city,
-              district: row.district,
-              state: row.state,
-              latitude: lat,
-              longitude: lon,
+              location: row.preferred_work_location || row.location || null,
+              village: null,
+              city: null,
+              district: null,
+              state: null,
+              latitude: null,
+              longitude: null,
             },
           };
         });
@@ -433,8 +431,8 @@ export default function App() {
       let query = supabase
         .from('workers')
         .select(`
-          id, category, skills, experience_years, average_rating, is_available, location, latitude, longitude, geocoded_address, preferred_work_location,
-          profiles ( id, full_name, is_assisted_profile, location, village, city, district, state, daily_wage, latitude, longitude, geocoded_address )
+          id, category, skills, experience_years, average_rating, is_available, latitude, longitude, preferred_work_location, daily_wage, experience_description,
+          profiles ( id, full_name, is_assisted_profile, daily_wage, preferred_work_location )
         `)
         .eq('is_available', true);
 
@@ -451,8 +449,8 @@ export default function App() {
         let minimalQuery = supabase
           .from('workers')
           .select(`
-            id, category, skills, experience_years, average_rating, is_available, location, latitude, longitude,
-            profiles ( id, full_name, is_assisted_profile, location, village, district, state, latitude, longitude )
+            id, category, skills, experience_years, average_rating, is_available, latitude, longitude,
+            profiles ( id, full_name, is_assisted_profile, daily_wage, preferred_work_location )
           `)
           .eq('is_available', true);
 
@@ -471,37 +469,15 @@ export default function App() {
       if (!error && Array.isArray(workerRows)) {
         const normalized = (workerRows as Record<string, unknown>[]).map((row: Record<string, unknown>) => {
           const prof = (row.profiles && typeof row.profiles === 'object' ? row.profiles : {}) as Record<string, unknown>;
-          const compositeLoc =
-            prof.location ||
-            row.location ||
-            [prof.village, prof.city, prof.district, prof.state].filter(Boolean).join(', ') ||
-            null;
-
-          let lat =
-            row.latitude !== null && row.latitude !== undefined && !isNaN(Number(row.latitude)) && Number(row.latitude) !== 0
-              ? Number(row.latitude)
-              : prof.latitude !== null && prof.latitude !== undefined && !isNaN(Number(prof.latitude)) && Number(prof.latitude) !== 0
-                ? Number(prof.latitude)
-                : null;
-
-          let lon =
-            row.longitude !== null && row.longitude !== undefined && !isNaN(Number(row.longitude)) && Number(row.longitude) !== 0
-              ? Number(row.longitude)
-              : prof.longitude !== null && prof.longitude !== undefined && !isNaN(Number(prof.longitude)) && Number(prof.longitude) !== 0
-                ? Number(prof.longitude)
-                : null;
-
-          // Priority: worker coords -> profile coords -> offline locality centroid if text locality is present
-          if (lat === null || lon === null) {
-            const locText = (row.preferred_work_location as string) || (compositeLoc as string);
-            if (locText && locText.trim()) {
-              const centroid = resolveLocalityCoordinates(locText);
-              if (centroid) {
-                lat = centroid.latitude;
-                lon = centroid.longitude;
-              }
-            }
-          }
+          const workLocation = (row.preferred_work_location as string) ||
+            (prof.preferred_work_location as string) || null;
+          const rawLat = row.latitude === null || row.latitude === undefined ? NaN : Number(row.latitude);
+          const rawLon = row.longitude === null || row.longitude === undefined ? NaN : Number(row.longitude);
+          const hasCoordinates = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 &&
+            Number.isFinite(rawLon) && rawLon >= -180 && rawLon <= 180 &&
+            !(rawLat === 0 && rawLon === 0);
+          const lat = hasCoordinates ? rawLat : null;
+          const lon = hasCoordinates ? rawLon : null;
 
           return {
             id: row.id,
@@ -510,7 +486,7 @@ export default function App() {
             experience_years: row.experience_years,
             daily_wage: prof.daily_wage || row.daily_wage || null,
             experience_description: row.experience_description || null,
-            preferred_work_location: row.preferred_work_location || compositeLoc,
+            preferred_work_location: workLocation,
             availability_status: row.is_available ? 'available' : 'unavailable',
             average_rating: row.average_rating,
             is_available: row.is_available,
@@ -522,14 +498,13 @@ export default function App() {
               full_name: prof.full_name || null,
               phone_number: null, // Protected: retrieved exclusively via authorized get_worker_contact_phone RPC
               is_assisted_profile: prof.is_assisted_profile ?? false,
-              location: compositeLoc,
-              village: prof.village || null,
-              city: prof.city || null,
-              district: prof.district || null,
-              state: prof.state || null,
-              latitude: lat,
-              longitude: lon,
-              geocoded_address: (prof.geocoded_address as string) || (row.geocoded_address as string) || null,
+              location: workLocation,
+              village: null,
+              city: null,
+              district: null,
+              state: null,
+              latitude: null,
+              longitude: null,
             },
           };
         });
@@ -786,14 +761,40 @@ export default function App() {
           return;
         }
 
+        // Never silently interpret an unknown database role as a worker account.
+        if (profile.role !== 'worker' && profile.role !== 'employer') {
+          await supabase.auth.signOut();
+          showToast('Your QuickHire account role could not be verified. Please contact support.', 'error');
+          return;
+        }
+
         setCanManageRentals(Boolean(profile.can_manage_rentals));
 
         if (profile?.role === 'employer') {
           setUserRole('employer');
-
         } else {
           setUserRole('worker');
 
+          // Repair legacy active worker profiles that predate the workers-row onboarding
+          // path. Keep this idempotent and use the same safe default as new registration.
+          const { data: workerRecord, error: workerLookupError } = await supabase
+            .from('workers')
+            .select('id')
+            .eq('id', activeUser.id)
+            .maybeSingle();
+
+          if (workerLookupError) throw workerLookupError;
+          if (!workerRecord) {
+            const { error: workerInsertError } = await supabase.from('workers').insert({
+              id: activeUser.id,
+              category: 'Daily work',
+              skills: [] as string[],
+              is_available: true,
+            });
+            if (workerInsertError && workerInsertError.code !== '23505') {
+              throw workerInsertError;
+            }
+          }
         }
 
         if (profile?.account_status === 'deactivated') {
@@ -859,12 +860,38 @@ export default function App() {
     fetchUserDataRef.current = fetchUserData;
   }, [fetchUserData]);
 
-  // Handle soft-delete account deactivation with data retention
+  // Handle soft-delete account deactivation with data retention.
+  // Persist the status before ending the authenticated session so a later OTP
+  // sign-in can explicitly restore the same account and role.
   const handleDeactivateAccount = useCallback(async () => {
     try {
+      const currentUser = userRef.current;
+      if (currentUser) {
+        const { error: statusError } = await supabase
+          .from('profiles')
+          .update({ account_status: 'deactivated' })
+          .eq('id', currentUser.id);
+        if (statusError) throw statusError;
+
+        if (userRole === 'worker') {
+          const { error: workerStatusError } = await supabase
+            .from('workers')
+            .update({ is_available: false })
+            .eq('id', currentUser.id);
+          if (workerStatusError) {
+            // Best-effort rollback so a failed worker update does not leave a
+            // partially deactivated account.
+            await supabase
+              .from('profiles')
+              .update({ account_status: 'active' })
+              .eq('id', currentUser.id);
+            throw workerStatusError;
+          }
+        }
+      }
+
       clearAdminSession();
       await supabase.auth.signOut();
-
 
       lastFetchedUserIdRef.current = null;
       safeSetUser(null);
@@ -875,11 +902,12 @@ export default function App() {
       setEquipmentList([]);
       setActiveJobs([]);
       setIsWorkerModalOpen(false);
-      showToast(t('accountDeactivatedSuccess'), 'info');
+      showToast(t('accountDeactivatedSuccess'), 'flag');
     } catch (err) {
       console.error('Error during deactivation sign out:', err);
+      throw err;
     }
-  }, [safeSetUser, showToast, t]);
+  }, [safeSetUser, showToast, t, userRole]);
 
   // Unified reliable signout handling
   const handleLogout = useCallback(async () => {
@@ -915,7 +943,7 @@ export default function App() {
       setIsWorkerModalOpen(false);
       navigateTo('/');
       setAppRoute('public');
-      showToast('Logged out successfully', 'info');
+      showToast('Logged out successfully', 'flag');
     }
   }, [safeSetUser, showToast]);
 
@@ -1002,6 +1030,15 @@ export default function App() {
     };
   }, [fetchOpenJobs, fetchEquipment, safeSetUser]);
 
+  // After authentication (including restored sessions), both citizen roles enter
+  // the role-aware DashboardTab. DashboardTab selects its worker or employer view
+  // from the verified profile role; administrators use the separate /admin suite.
+  useEffect(() => {
+    if (user && (userRole === 'worker' || userRole === 'employer') && activeTab === 'home') {
+      setActiveTab('my-jobs');
+    }
+  }, [user, userRole, activeTab]);
+
   // Refetch workers on category change when authenticated
   useEffect(() => {
     if (userRef.current) {
@@ -1031,7 +1068,7 @@ export default function App() {
 
       if (applyError) {
         if (applyError.code === '23505') {
-          showToast('You have already applied for this job!', 'info');
+          showToast('You have already applied for this job!', 'flag');
           setAppliedJobIds((prev) => new Set(prev).add(jobId));
         } else {
           throw applyError;
@@ -1236,8 +1273,9 @@ export default function App() {
       );
     }
 
-    const adminSession = getStoredAdminSession();
-    const isAuthorizedAdmin = Boolean(userRole === 'admin' || adminSession);
+    // Browser storage is not an authorization source. Only fetchUserData's server-verified
+    // admin_users/is_admin result may grant entry to the governance suite.
+    const isAuthorizedAdmin = userRole === 'admin';
 
     // 2. If authenticated as standard citizen (worker/employer), show 403 Forbidden
     if (user && !isAuthorizedAdmin) {
@@ -1319,7 +1357,7 @@ export default function App() {
           globalSearchQuery={adminSearchQuery}
           onGlobalSearchChange={setAdminSearchQuery}
           onLogout={async () => {
-            showToast(t('adminSessionClosed'), 'info');
+            showToast(t('adminSessionClosed'), 'flag');
             clearAdminSession();
             sessionStorage.removeItem('quickhire_admin_preview_citizen');
             try {
@@ -1367,25 +1405,48 @@ export default function App() {
       </Suspense>
     );
   }
-
-
-  // Public launch experience: no operational listings or private records before login.
+  // Public visitors see the marketing landing page first. Authenticated users continue
+  // into the existing role-aware application shell and dashboards below.
   if (!user) {
     return (
-      <Auth
-        isGate
-        currentLang={currentLang}
-        onLangChange={handleLangChange}
-        onLoginSuccess={(loggedInUser, role) => {
-          safeSetUser(loggedInUser);
-          setUserRole(role);
-          fetchUserData(loggedInUser, true);
-          if (role === 'admin') {
-            navigateTo('/admin');
-            setAppRoute('admin-overview');
-          }
-        }}
-      />
+      <>
+        <PublicLandingPage
+          currentLang={currentLang}
+          languages={languages}
+          onLanguageChange={handleLangChange}
+          onLogin={() => {
+            setAuthMode('login');
+            setIsLoginOpen(true);
+          }}
+          onRegister={(role = 'worker') => {
+            setRegistrationRole(role);
+            setAuthMode('register');
+            setIsLoginOpen(true);
+          }}
+        />
+        <Suspense fallback={null}>
+          {isLoginOpen && (
+            <Auth
+              isOpen={isLoginOpen}
+              onClose={() => setIsLoginOpen(false)}
+              currentLang={currentLang}
+              initialMode={authMode}
+              initialRole={registrationRole}
+              onLoginSuccess={(loggedInUser, role) => {
+                safeSetUser(loggedInUser);
+                setUserRole(role);
+                setActiveTab(role === 'admin' ? 'home' : 'my-jobs');
+                void fetchUserData(loggedInUser, true);
+                setIsLoginOpen(false);
+                if (role === 'admin') {
+                  navigateTo('/admin');
+                  setAppRoute('admin-overview');
+                }
+              }}
+            />
+          )}
+        </Suspense>
+      </>
     );
   }
 
@@ -1406,7 +1467,7 @@ export default function App() {
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               className={`p-4 rounded-2xl shadow-xl border flex items-center justify-between gap-3 pointer-events-auto backdrop-blur-md ${toast.type === 'error'
                   ? 'bg-rose-50/95 text-rose-900 border-rose-200'
-                  : toast.type === 'info'
+                  : toast.type === 'flag'
                     ? 'bg-amber-50/95 text-amber-900 border-amber-200'
                     : 'bg-emerald-50/95 text-emerald-950 border-emerald-200'
                 }`}
@@ -1414,7 +1475,7 @@ export default function App() {
               <div className="flex items-center gap-2.5">
                 {toast.type === 'error' ? (
                   <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
-                ) : toast.type === 'info' ? (
+                ) : toast.type === 'flag' ? (
                   <Sparkles className="w-5 h-5 text-amber-600 shrink-0" />
                 ) : (
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -1473,6 +1534,25 @@ export default function App() {
             onSaved={() => fetchWorkers()}
             currentLang={currentLang}
             onDeactivateAccount={handleDeactivateAccount}
+          />
+        )}
+        {isAssistedProfileModalOpen && user && (
+          <WorkerProfileModal
+            isOpen={isAssistedProfileModalOpen}
+            onClose={() => {
+              setIsAssistedProfileModalOpen(false);
+              setAssistedWorkerIdToEdit(null);
+            }}
+            user={user}
+            isAssistedRegistration={true}
+            assistedWorkerId={assistedWorkerIdToEdit}
+            onSaved={() => {
+              void fetchWorkers();
+              setAssistedProfilesRefreshKey((current) => current + 1);
+              setIsAssistedProfileModalOpen(false);
+              setAssistedWorkerIdToEdit(null);
+            }}
+            currentLang={currentLang}
           />
         )}
         {isPostEquipModalOpen && (
@@ -1978,12 +2058,13 @@ export default function App() {
 
       {/* LAYER 2: INSTITUTIONAL BRANDING BAR */}
       <div className="bg-white border-b border-slate-200 py-3 sm:py-3.5 w-full shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-4">
-          {/* Left: Formal Emblem & Institutional Title */}
-          <div
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
+          {/* Centered, keyboard-accessible brand link returns to the public portal home. */}
+          <button
+            type="button"
             onClick={() => setActiveTab('home')}
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group shrink-0 min-w-0"
-          >
+            aria-label="QuickHire home"
+            className="col-start-2 flex items-center gap-2.5 sm:gap-3 cursor-pointer group shrink-0 min-w-0 bg-transparent text-left">
             <img src="/quickhire-logo.svg" alt="QuickHire" className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover border border-slate-200 shadow-sm transition-transform duration-200 group-hover:scale-[1.03] shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
@@ -2002,10 +2083,10 @@ export default function App() {
                 {t('appTagline')}
               </p>
             </div>
-          </div>
+          </button>
 
           {/* Right: Language Selector, User Role Badge, Profile, Logout */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="col-start-3 justify-self-end flex items-center gap-2 sm:gap-3 shrink-0">
 
             <VoiceAssistanceToggle currentLang={currentLang} />
 
@@ -2108,6 +2189,22 @@ export default function App() {
               </button>
             )}
 
+            {/* Direct route to the protected governance console for verified administrators. */}
+            {user && userRole === 'admin' && (
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.removeItem('quickhire_admin_preview_citizen');
+                  navigateTo('/admin');
+                  setAppRoute('admin-overview');
+                }}
+                className="qh-interactive inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100 whitespace-nowrap"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Admin Console
+              </button>
+            )}
+
             {/* Logout / Login Button */}
             {user ? (
               <button
@@ -2143,17 +2240,25 @@ export default function App() {
       <div className="bg-[#102a43] text-white sticky top-0 z-40 border-b-2 border-b-[#f28c28] shadow-md w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <nav className="flex items-center overflow-x-auto no-scrollbar py-0.5 gap-1 sm:gap-1.5 w-full">
-            {/* Tab 1: Home / Portal Overview */}
-            <button
-              onClick={() => setActiveTab('home')}
-              className={`px-3.5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap qh-interactive border-b-4 flex items-center gap-2 shrink-0 ${activeTab === 'home'
-                  ? 'border-b-[#f28c28] bg-white/15 text-white'
-                  : 'border-b-transparent text-slate-200 hover:text-white hover:bg-white/10'
-                }`}
-            >
-              <EmojiIcon name="landmark" className="h-4 w-4" />
-              <span>{t('tabHome')}</span>
-            </button>
+            {!user ? (
+              <button type="button" onClick={() => setActiveTab('home')} className={'px-3.5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap qh-interactive border-b-4 flex items-center gap-2 shrink-0 ' + (activeTab === 'home' ? 'border-b-[#f28c28] bg-white/15 text-white' : 'border-b-transparent text-slate-200 hover:text-white hover:bg-white/10')}>
+                <EmojiIcon name="landmark" className="h-4 w-4" /><span>{t('tabHome')}</span>
+              </button>
+            ) : (
+              <>
+            {/* Workers use the public job feed as Home; employers land on their dashboard. */}
+            {userRole === 'worker' && (
+              <button
+                onClick={() => setActiveTab('home')}
+                className={`px-3.5 py-3 text-xs sm:text-sm font-bold whitespace-nowrap qh-interactive border-b-4 flex items-center gap-2 shrink-0 ${activeTab === 'home'
+                    ? 'border-b-[#f28c28] bg-white/15 text-white'
+                    : 'border-b-transparent text-slate-200 hover:text-white hover:bg-white/10'
+                  }`}
+              >
+                <EmojiIcon name="landmark" className="h-4 w-4" />
+                <span>{t('tabHome')}</span>
+              </button>
+            )}
 
 {(userRole === 'employer' || userRole === 'admin') && (
 
@@ -2197,6 +2302,9 @@ export default function App() {
 
   )}
 
+            {/* Citizen dashboard is not part of the administrator console. */}
+            {userRole !== 'admin' && (
+            <>
             {/* Tab 5: Citizen Dashboard */}
             <button
               onClick={() => setActiveTab('my-jobs')}
@@ -2213,6 +2321,8 @@ export default function App() {
                 </span>
               )}
             </button>
+            </>
+            )}
 
             {/* Tab 6: Bank & DBT Payouts */}
             <button
@@ -2237,6 +2347,8 @@ export default function App() {
               <EmojiIcon name="shield" className="h-4 w-4" />
               <span>{t('tabSafety')}</span>
             </button>
+              </>
+            )}
           </nav>
         </div>
 
@@ -2290,11 +2402,16 @@ export default function App() {
                     <button
                       onClick={() => {
                         setMobileMenuOpen(false);
-                        setActiveTab('my-jobs');
+                        if (userRole === 'admin') {
+                          navigateTo('/admin');
+                          setAppRoute('admin-overview');
+                        } else {
+                          setActiveTab('my-jobs');
+                        }
                       }}
                       className="px-3 py-2 rounded-xl text-xs font-bold bg-[#f28c28]/20 hover:bg-[#f28c28]/30 text-[#f28c28] border border-[#f28c28]/40 transition-colors flex items-center justify-center gap-1.5"
                     >
-                      <span><EmojiIcon name="chart" className="mr-1 h-4 w-4" /> Dashboard</span>
+                      <span><EmojiIcon name="chart" className="mr-1 h-4 w-4" /> {userRole === 'admin' ? 'Admin Console' : 'Dashboard'}</span>
                     </button>
                   </div>
                 </div>
@@ -2323,29 +2440,40 @@ export default function App() {
               )}
 
               {/* NAVIGATION TABS */}
+              {!user ? (
+                <div className="space-y-1 pt-1">
+                  <button type="button" onClick={() => { setActiveTab('home'); setMobileMenuOpen(false); }} className={'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ' + (activeTab === 'home' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10')}>
+                    <EmojiIcon name="landmark" className="h-4 w-4" /><span>{t('tabHome')}</span>
+                  </button>
+                </div>
+              ) : (
               <div className="space-y-1 pt-1">
-                <button
-                  onClick={() => {
-                    setActiveTab('home');
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'home' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                >
-                  <EmojiIcon name="landmark" className="h-4 w-4" />
-                  <span>{t('tabHome')}</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setActiveTab('workers');
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'workers' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                >
-                  <EmojiIcon name="users" className="h-4 w-4" />
-                  <span>{t('tabWorkers')}</span>
-                </button>
+                {userRole === 'worker' && (
+                  <button
+                    onClick={() => {
+                      setActiveTab('home');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'home' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
+                      }`}
+                  >
+                    <EmojiIcon name="landmark" className="h-4 w-4" />
+                    <span>{t('tabHome')}</span>
+                  </button>
+                )}
+                {(userRole === 'employer' || userRole === 'admin') && (
+                  <button
+                    onClick={() => {
+                      setActiveTab('workers');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'workers' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
+                      }`}
+                  >
+                    <EmojiIcon name="users" className="h-4 w-4" />
+                    <span>{t('tabWorkers')}</span>
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setActiveTab('equipment');
@@ -2357,17 +2485,20 @@ export default function App() {
                   <EmojiIcon name="tractor" className="h-4 w-4" />
                   <span>{t('tabEquipment')}</span>
                 </button>
-                <button
-                  onClick={() => {
-                    setActiveTab('post-job');
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'post-job' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                >
-                  <EmojiIcon name="clipboard" className="h-4 w-4" />
-                  <span>{t('tabPostJob')}</span>
-                </button>
+                {(userRole === 'employer' || userRole === 'admin') && (
+                  <button
+                    onClick={() => {
+                      setActiveTab('post-job');
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${activeTab === 'post-job' ? 'bg-[#f28c28] text-slate-900 font-bold' : 'text-slate-200 hover:bg-white/10'
+                      }`}
+                  >
+                    <EmojiIcon name="clipboard" className="h-4 w-4" />
+                    <span>{t('tabPostJob')}</span>
+                  </button>
+                )}
+                {userRole !== 'admin' && (
                 <button
                   onClick={() => {
                     setActiveTab('my-jobs');
@@ -2386,6 +2517,7 @@ export default function App() {
                     </span>
                   )}
                 </button>
+                )}
                 <button
                   onClick={() => {
                     setActiveTab('bank');
@@ -2409,6 +2541,7 @@ export default function App() {
                   <span>{t('tabSafety')}</span>
                 </button>
               </div>
+              )}
 
               {/* Admin Portal Shortcut in Mobile Drawer */}
               {userRole === 'admin' && (
@@ -2485,7 +2618,7 @@ export default function App() {
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="min-h-[45vh]"
             >
-          {activeTab === 'home' && userRole !== 'employer' && (
+          {activeTab === 'home' && userRole === 'worker' && (
             <HomeTab
               currentLang={currentLang}
               onNavigateTab={(tab) => setActiveTab(tab as ActiveTab)}
@@ -2545,6 +2678,16 @@ export default function App() {
                 setIsDiscoveryOpen(true);
               }}
               onRefreshWorkers={fetchWorkers}
+              canManageAssistedProfiles={userRole === 'employer' || userRole === 'admin'}
+              assistedProfilesRefreshKey={assistedProfilesRefreshKey}
+              onCreateAssistedProfile={() => {
+                setAssistedWorkerIdToEdit(null);
+                setIsAssistedProfileModalOpen(true);
+              }}
+              onEditAssistedProfile={(profileId) => {
+                setAssistedWorkerIdToEdit(profileId);
+                setIsAssistedProfileModalOpen(true);
+              }}
               onAssignmentCreated={() => {
                 if (user) fetchMyPostedJobs(user.id);
                 showToast('Direct hiring confirmed! Assignment recorded in your dashboard.', 'success');
@@ -2622,7 +2765,7 @@ export default function App() {
             />
           )}
 
-          {(activeTab === 'dashboard' || activeTab === 'my-jobs' || (activeTab === 'home' && userRole === 'employer')) && (
+          {userRole !== 'admin' && (activeTab === 'dashboard' || activeTab === 'my-jobs' || (activeTab === 'home' && userRole === 'employer')) && (
             <DashboardTab
               currentLang={currentLang}
               user={user}
@@ -2669,7 +2812,7 @@ export default function App() {
                 }
                 setEmployerDescription(`Direct re-engagement assignment for trusted worker: ${worker.name}.`);
                 setActiveTab('post-job');
-                showToast(`Pre-filled job details for ${worker.name}. Review and confirm to post.`, 'info');
+                showToast(`Pre-filled job details for ${worker.name}. Review and confirm to post.`, 'flag');
               }}
               onViewWorkerProfile={(workerId) => {
                 const found = directoryWorkers.find((w) => w.id === workerId);
@@ -2899,20 +3042,22 @@ export default function App() {
       {/* MOBILE BOTTOM NAVIGATION BAR (FIXED ON SCREEN BOTTOM FOR EASY 1-THUMB NAVIGATION) */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95 backdrop-blur-md border-t border-[#f28c28]/50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.25)]"
+        className={!user ? 'hidden' : 'md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102a43]/95 backdrop-blur-md border-t border-[#f28c28]/50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.25)]'}
       >
         <div className="grid grid-cols-5 h-16 items-center px-1">
-          {/* 1. Home */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('home')}
-            className={`flex flex-col items-center justify-center h-full py-1 transition-colors cursor-pointer ${
-              activeTab === 'home' ? 'text-[#f28c28] font-bold' : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <EmojiIcon name="landmark" className="h-5 w-5" />
-            <span className="text-[10px] mt-1 font-medium tracking-tight">{t('tabHome')}</span>
-          </button>
+          {/* Worker home is the public job feed; employers use their dashboard as the landing tab. */}
+          {userRole === 'worker' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('home')}
+              className={`flex flex-col items-center justify-center h-full py-1 transition-colors cursor-pointer ${
+                activeTab === 'home' ? 'text-[#f28c28] font-bold' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <EmojiIcon name="landmark" className="h-5 w-5" />
+              <span className="text-[10px] mt-1 font-medium tracking-tight">{t('tabHome')}</span>
+            </button>
+          )}
 
           {(userRole === 'employer' || userRole === 'admin') && (
 
@@ -2967,7 +3112,16 @@ export default function App() {
             </button>
           )}
 
+          {/* Employers also get a direct Bank shortcut in the bottom bar. */}
+          {userRole === 'employer' && (
+            <button type="button" onClick={() => setActiveTab('bank')} className={`flex flex-col items-center justify-center h-full py-1 transition-colors cursor-pointer ${activeTab === 'bank' ? 'text-[#f28c28] font-bold' : 'text-slate-300 hover:text-white'}`}>
+              <EmojiIcon name="landmark" className="h-5 w-5" />
+              <span className="text-[10px] mt-1 font-medium tracking-tight">{t('tabBank')}</span>
+            </button>
+          )}
+
           {/* 5. Dashboard / Account */}
+          {userRole !== 'admin' && (
           <button
             type="button"
             onClick={() => setActiveTab('my-jobs')}
@@ -2985,6 +3139,7 @@ export default function App() {
               </span>
             )}
           </button>
+          )}
         </div>
       </nav>
 
