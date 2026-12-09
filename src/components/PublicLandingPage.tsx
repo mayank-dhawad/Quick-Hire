@@ -8,7 +8,7 @@ interface PublicLandingPageProps {
   languages: string[];
   onLanguageChange: (language: string) => void;
   onLogin: () => void;
-  onRegister: () => void;
+  onRegister: (role?: 'worker' | 'employer') => void;
 }
 
 export function PublicLandingPage({
@@ -565,13 +565,13 @@ export function PublicLandingPage({
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-800"><Users className="h-6 w-6" /></div>
                     <h3 className="mt-3 font-bold text-[#102a43]">{tr('publicWorkerTitle', 'For workers')}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideJobsDescription', 'Find nearby work, apply and keep a record of completed jobs.')}</p>
-                    <button type="button" onClick={onRegister} className="mt-4 inline-flex items-center gap-2 font-bold text-green-800 hover:text-green-950">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => onRegister('worker')} className="mt-4 inline-flex items-center gap-2 font-bold text-green-800 hover:text-green-950">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
                   </article>
                   <article className="rounded-2xl border border-amber-200 bg-white p-5">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-800"><Building2 className="h-6 w-6" /></div>
                     <h3 className="mt-3 font-bold text-[#102a43]">{tr('publicEmployerTitle', 'For employers')}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideEmployerDescription', 'Post work, connect with local people and coordinate assignments.')}</p>
-                    <button type="button" onClick={onRegister} className="mt-4 inline-flex items-center gap-2 font-bold text-amber-800 hover:text-amber-950">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => onRegister('employer')} className="mt-4 inline-flex items-center gap-2 font-bold text-amber-800 hover:text-amber-950">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
                   </article>
                 </div>
               </div>
