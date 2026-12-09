@@ -1066,7 +1066,11 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Ramesh Patel')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Edit Profile/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Edit Profile/i }));
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Ramesh Patel')).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('button', { name: 'deactivateAccount' }));
     fireEvent.click(screen.getByRole('button', { name: 'confirmDeactivateBtn' }));
