@@ -1019,4 +1019,66 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
       expect(screen.getByText(/25 km radius/i)).toBeInTheDocument();
     });
   });
+  it('delegates account deactivation to the app handler without duplicate direct database writes', async () => {
+    const profile = {
+      id: mockUser.id,
+      full_name: 'Ramesh Patel',
+      phone_number: mockUser.phone,
+      role: 'worker',
+      account_status: 'active',
+      category: 'Agriculture',
+      skills: ['Harvesting'],
+      experience_years: 3,
+      daily_wage: 500,
+    };
+    const profileUpdate = vi.fn();
+    const workerUpdate = vi.fn();
+    const builders: Record<string, Record<string, unknown>> = {};
+
+    const makeBuilder = (table: string) => {
+      const builder: Record<string, unknown> = {};
+      builder.select = vi.fn(() => builder);
+      builder.eq = vi.fn(() => builder);
+      builder.maybeSingle = vi.fn().mockResolvedValue({
+        data: table === 'profiles' ? profile : null,
+        error: null,
+      });
+      builder.update = table === 'profiles' ? profileUpdate : workerUpdate;
+      return builder;
+    };
+
+    vi.mocked(supabase.from).mockImplementation(((table: string) => {
+      if (!builders[table]) builders[table] = makeBuilder(table);
+      return builders[table] as unknown as ReturnType<typeof supabase.from>;
+    }) as unknown as typeof supabase.from);
+
+    const onDeactivateAccount = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    render(
+      <WorkerProfileModal
+        isOpen={true}
+        onClose={onClose}
+        onSaved={vi.fn()}
+        currentLang="English"
+        user={mockUser}
+        onDeactivateAccount={onDeactivateAccount}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Ramesh Patel')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'deactivateAccount' }));
+    fireEvent.click(screen.getByRole('button', { name: 'confirmDeactivateBtn' }));
+
+    await waitFor(() => {
+      expect(onDeactivateAccount).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+    expect(profileUpdate).not.toHaveBeenCalled();
+    expect(workerUpdate).not.toHaveBeenCalled();
+    expect(supabase.auth.signOut).not.toHaveBeenCalled();
+  });
+
+
 });
