@@ -169,6 +169,7 @@ export default function App() {
   // Modals state
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [registrationRole, setRegistrationRole] = useState<'worker' | 'employer'>('worker');
   const [isWorkerModalOpen, setIsWorkerModalOpen] = useState(false);
   const [isAssistedProfileModalOpen, setIsAssistedProfileModalOpen] = useState(false);
   const [assistedWorkerIdToEdit, setAssistedWorkerIdToEdit] = useState<string | null>(null);
@@ -1410,7 +1411,8 @@ export default function App() {
             setAuthMode('login');
             setIsLoginOpen(true);
           }}
-          onRegister={() => {
+          onRegister={(role = 'worker') => {
+            setRegistrationRole(role);
             setAuthMode('register');
             setIsLoginOpen(true);
           }}
@@ -1422,6 +1424,7 @@ export default function App() {
               onClose={() => setIsLoginOpen(false)}
               currentLang={currentLang}
               initialMode={authMode}
+              initialRole={registrationRole}
               onLoginSuccess={(loggedInUser, role) => {
                 safeSetUser(loggedInUser);
                 setUserRole(role);
