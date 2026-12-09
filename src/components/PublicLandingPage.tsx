@@ -340,8 +340,78 @@ export function PublicLandingPage({
     "Rural work and workforce management, made simple.": "గ్రామీణ పని మరియు కార్మికుల నిర్వహణ ఇప్పుడు సులభం。"
   }
 };
+  const extraPublicCopy: Record<string, Record<string, string>> = {
+  "हिंदी (Hindi)": {
+    "Public safety information": "सार्वजनिक सुरक्षा जानकारी",
+    "SAFETY, SUPPORT & TRUST": "सुरक्षा, सहायता और भरोसा",
+    "Quick access to public helplines. These services are operated by the relevant government agencies, not by QuickHire.": "सार्वजनिक हेल्पलाइन से सीधे संपर्क करें। ये सेवाएँ संबंधित सरकारी विभागों द्वारा संचालित हैं, QuickHire द्वारा नहीं।",
+    "Farmers, construction workers, masons, drivers, painters, plumbers, shop owners and people who need workers.": "किसान, निर्माण श्रमिक, राजमिस्त्री, ड्राइवर, पेंटर, प्लंबर, दुकानदार और श्रमिकों की आवश्यकता वाले लोग।",
+    "For account, job, application or platform questions, use Help & Support after signing in. For emergencies, contact the relevant public helpline above—not QuickHire support.": "खाते, काम या आवेदन से जुड़ी मदद के लिए लॉग इन करने के बाद सहायता लें। आपात स्थिति में QuickHire से नहीं, संबंधित सार्वजनिक हेल्पलाइन से संपर्क करें।",
+    "See jobs near your village or town and check the pay and work details.": "अपने गाँव या शहर के पास काम खोजें और मजदूरी व काम की जानकारी देखें।",
+    "Know if an employer has seen or accepted your application.": "जानें कि नियोक्ता ने आपका आवेदन देखा या स्वीकार किया है।",
+    "See the jobs you have finished.": "अपने पूरे किए गए काम देखें।",
+    "Check the wages and payments recorded for your work.": "अपने काम की दर्ज मजदूरी और भुगतान देखें।",
+    "Maintain your skills, experience, location and availability.": "अपने हुनर, अनुभव, स्थान और उपलब्धता की जानकारी रखें।",
+    "Tell nearby workers what work you have and how much you will pay.": "स्थानीय श्रमिकों को काम और मजदूरी की जानकारी दें।",
+    "Explore worker profiles and the skills and availability they share.": "श्रमिकों की प्रोफ़ाइल, हुनर और उपलब्धता देखें।",
+    "Check your applications and select workers for your jobs.": "आवेदन देखें और अपने काम के लिए श्रमिक चुनें।",
+    "Know who is working and what work is complete.": "जानें कौन काम कर रहा है और कौन सा काम पूरा हुआ है।",
+    "Keep a record of wages agreed and payments made.": "तय मजदूरी और किए गए भुगतान का रिकॉर्ड रखें।"
+  },
+  "मराठी (Marathi)": {
+    "Public safety information": "सार्वजनिक सुरक्षा माहिती",
+    "SAFETY, SUPPORT & TRUST": "सुरक्षा, मदत आणि विश्वास",
+    "Quick access to public helplines. These services are operated by the relevant government agencies, not by QuickHire.": "सार्वजनिक हेल्पलाइनशी थेट संपर्क साधा. या सेवा संबंधित सरकारी विभाग चालवतात, QuickHire नाही.",
+    "Farmers, construction workers, masons, drivers, painters, plumbers, shop owners and people who need workers.": "शेतकरी, बांधकाम कामगार, गवंडी, चालक, रंगारी, प्लंबर, दुकानदार आणि कामगारांची गरज असलेले लोक.",
+    "For account, job, application or platform questions, use Help & Support after signing in. For emergencies, contact the relevant public helpline above—not QuickHire support.": "खाते, काम किंवा अर्जासाठी लॉग इन केल्यानंतर मदत घ्या. आपत्कालीन परिस्थितीत QuickHire ऐवजी संबंधित सार्वजनिक हेल्पलाइनशी संपर्क साधा.",
+    "See jobs near your village or town and check the pay and work details.": "तुमच्या गावाजवळील काम शोधा आणि मजुरी व कामाची माहिती तपासा.",
+    "Know if an employer has seen or accepted your application.": "नियोक्त्याने तुमचा अर्ज पाहिला किंवा स्वीकारला आहे का ते पाहा.",
+    "See the jobs you have finished.": "पूर्ण केलेली कामे पाहा.",
+    "Check the wages and payments recorded for your work.": "तुमच्या कामाची मजुरी आणि देयकांच्या नोंदी पाहा.",
+    "Maintain your skills, experience, location and availability.": "कौशल्य, अनुभव, ठिकाण आणि उपलब्धतेची माहिती ठेवा.",
+    "Tell nearby workers what work you have and how much you will pay.": "जवळच्या कामगारांना काम आणि मजुरीची माहिती द्या.",
+    "Explore worker profiles and the skills and availability they share.": "कामगारांची प्रोफाइल, कौशल्ये आणि उपलब्धता पाहा.",
+    "Check your applications and select workers for your jobs.": "अर्ज तपासा आणि कामासाठी कामगार निवडा.",
+    "Know who is working and what work is complete.": "कोण काम करत आहे आणि कोणते काम पूर्ण झाले ते पाहा.",
+    "Keep a record of wages agreed and payments made.": "ठरलेली मजुरी आणि केलेल्या देयकांची नोंद ठेवा."
+  },
+  "বাংলা (Bengali)": {
+    "Public safety information": "জননিরাপত্তার তথ্য",
+    "SAFETY, SUPPORT & TRUST": "নিরাপত্তা, সহায়তা ও আস্থা",
+    "Quick access to public helplines. These services are operated by the relevant government agencies, not by QuickHire.": "সরকারি সহায়তা নম্বরে সরাসরি যোগাযোগ করুন। এই পরিষেবাগুলি সংশ্লিষ্ট সরকারি সংস্থার, QuickHire-এর নয়।",
+    "Farmers, construction workers, masons, drivers, painters, plumbers, shop owners and people who need workers.": "কৃষক, নির্মাণকর্মী, রাজমিস্ত্রি, চালক, রংমিস্ত্রি, প্লাম্বার, দোকানদার এবং যাঁদের কর্মী দরকার।",
+    "For account, job, application or platform questions, use Help & Support after signing in. For emergencies, contact the relevant public helpline above—not QuickHire support.": "অ্যাকাউন্ট, কাজ বা আবেদন সংক্রান্ত সাহায্যের জন্য লগ ইন করার পর সহায়তা নিন। জরুরি অবস্থায় QuickHire নয়, সংশ্লিষ্ট সরকারি হেল্পলাইনে যোগাযোগ করুন।",
+    "See jobs near your village or town and check the pay and work details.": "আপনার গ্রামের কাছাকাছি কাজ খুঁজুন এবং মজুরি ও কাজের বিবরণ দেখুন।",
+    "Know if an employer has seen or accepted your application.": "নিয়োগকর্তা আপনার আবেদন দেখেছেন বা গ্রহণ করেছেন কি না দেখুন।",
+    "See the jobs you have finished.": "আপনার সম্পন্ন করা কাজ দেখুন।",
+    "Check the wages and payments recorded for your work.": "আপনার কাজের মজুরি ও পেমেন্টের রেকর্ড দেখুন।",
+    "Maintain your skills, experience, location and availability.": "আপনার দক্ষতা, অভিজ্ঞতা, অবস্থান ও উপলভ্যতার তথ্য রাখুন।",
+    "Tell nearby workers what work you have and how much you will pay.": "স্থানীয় কর্মীদের কাজ ও মজুরির তথ্য জানান।",
+    "Explore worker profiles and the skills and availability they share.": "কর্মীদের প্রোফাইল, দক্ষতা ও উপলভ্যতা দেখুন।",
+    "Check your applications and select workers for your jobs.": "আবেদন দেখুন এবং কাজের জন্য কর্মী বেছে নিন।",
+    "Know who is working and what work is complete.": "কে কাজ করছেন এবং কোন কাজ শেষ হয়েছে দেখুন।",
+    "Keep a record of wages agreed and payments made.": "নির্ধারিত মজুরি ও দেওয়া পেমেন্টের রেকর্ড রাখুন।"
+  },
+  "తెలుగు (Telugu)": {
+    "Public safety information": "ప్రజా భద్రత సమాచారం",
+    "SAFETY, SUPPORT & TRUST": "భద్రత, సహాయం మరియు నమ్మకం",
+    "Quick access to public helplines. These services are operated by the relevant government agencies, not by QuickHire.": "ప్రభుత్వ హెల్ప్‌లైన్‌లను నేరుగా సంప్రదించండి. ఈ సేవలు సంబంధిత ప్రభుత్వ సంస్థలవి, QuickHire నిర్వహించదు.",
+    "Farmers, construction workers, masons, drivers, painters, plumbers, shop owners and people who need workers.": "రైతులు, నిర్మాణ కార్మికులు, మేస్త్రీలు, డ్రైవర్లు, పెయింటర్లు, ప్లంబర్లు, దుకాణదారులు మరియు కార్మికులు అవసరమైన వారు.",
+    "For account, job, application or platform questions, use Help & Support after signing in. For emergencies, contact the relevant public helpline above—not QuickHire support.": "ఖాతా, పని లేదా దరఖాస్తు సహాయం కోసం లాగిన్ అయిన తర్వాత సహాయాన్ని పొందండి. అత్యవసర పరిస్థితిలో QuickHire కాకుండా సంబంధిత ప్రభుత్వ హెల్ప్‌లైన్‌ను సంప్రదించండి.",
+    "See jobs near your village or town and check the pay and work details.": "మీ గ్రామం దగ్గర పనులు వెతికి వేతనం, పని వివరాలు చూడండి.",
+    "Know if an employer has seen or accepted your application.": "యజమాని మీ దరఖాస్తును చూశారా లేదా అంగీకరించారా తెలుసుకోండి.",
+    "See the jobs you have finished.": "మీరు పూర్తి చేసిన పనులను చూడండి.",
+    "Check the wages and payments recorded for your work.": "మీ పని వేతనాలు, చెల్లింపుల రికార్డులు చూడండి.",
+    "Maintain your skills, experience, location and availability.": "మీ నైపుణ్యాలు, అనుభవం, ప్రాంతం, అందుబాటులో ఉన్న సమయాన్ని నమోదు చేయండి.",
+    "Tell nearby workers what work you have and how much you will pay.": "దగ్గరలోని కార్మికులకు పని, వేతనం వివరాలు తెలియజేయండి.",
+    "Explore worker profiles and the skills and availability they share.": "కార్మికుల ప్రొఫైళ్లు, నైపుణ్యాలు, అందుబాటు వివరాలు చూడండి.",
+    "Check your applications and select workers for your jobs.": "దరఖాస్తులను పరిశీలించి పనికి కార్మికులను ఎంచుకోండి.",
+    "Know who is working and what work is complete.": "ఎవరు పని చేస్తున్నారు, ఏ పని పూర్తయిందో చూడండి.",
+    "Keep a record of wages agreed and payments made.": "అంగీకరించిన వేతనాలు, చేసిన చెల్లింపుల రికార్డు ఉంచండి。"
+  }
+};
   const locale = currentLang.includes('हिंदी') ? 'हिंदी (Hindi)' : currentLang.includes('मराठी') ? 'मराठी (Marathi)' : currentLang.includes('বাংলা') ? 'বাংলা (Bengali)' : currentLang.includes('తెలుగు') ? 'తెలుగు (Telugu)' : 'English';
-  const tr = (key: string, fallback: string) => publicCopy[locale]?.[fallback] || getTranslation(currentLang, key) || fallback;
+  const tr = (key: string, fallback: string) => extraPublicCopy[locale]?.[fallback] || publicCopy[locale]?.[fallback] || getTranslation(currentLang, key) || fallback;
   const [journeyRole, setJourneyRole] = useState<'worker' | 'employer'>('worker');
   const [featureRole, setFeatureRole] = useState<'worker' | 'employer' | 'shared'>('worker');
 
@@ -481,7 +551,7 @@ export function PublicLandingPage({
             <div className="mt-12 grid gap-7 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
               <div className="rounded-3xl bg-[#102a43] p-7 text-white sm:p-8">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-[#8bd0a6]">{journeyRole === 'worker' ? <Users className="h-6 w-6" /> : <Building2 className="h-6 w-6 text-[#f5b45f]" />}</div>
-                <p className="mt-6 text-xs font-extrabold tracking-[0.18em] text-[#f5b45f]">{journeyRole === 'worker' ? 'FOR WORKERS' : 'FOR EMPLOYERS'}</p>
+                <p className="mt-6 text-xs font-extrabold tracking-[0.18em] text-[#f5b45f]">{journeyRole === 'worker' ? tr('publicWorkerLabel', 'FOR WORKERS') : tr('publicEmployerLabel', 'FOR EMPLOYERS')}</p>
                 <h3 className="mt-2 text-2xl font-extrabold">{journeyRole === 'worker' ? tr('publicGuideWorkerDescription', 'Find work that fits your skills.') : tr('publicGuideEmployerDescription', 'Find people and manage work with clarity.')}</h3>
                 <p className="mt-3 leading-relaxed text-slate-300">{journeyRole === 'worker' ? tr('publicGuideWorkerDescription', 'Build your profile, explore local opportunities and keep your work records together.') : tr('publicGuideEmployerDescription', 'Create job opportunities, connect with local workers and keep assignments and wage records organised.')}</p>
                 <button type="button" onClick={onRegister} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-[#102a43] hover:bg-slate-100">{tr('publicGetStarted', 'Get started')} <ArrowRight className="h-4 w-4" /></button>
@@ -552,7 +622,7 @@ export function PublicLandingPage({
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <div className="flex flex-col gap-5 rounded-3xl border border-green-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-8">
               <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-green-800"><ShieldCheck className="h-4 w-4" /> Public safety information</div>
+                <div className="inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-green-800"><ShieldCheck className="h-4 w-4" /> {tr('publicSafetyBadge', 'Public safety information')}</div>
                 <h2 className="mt-4 text-2xl font-extrabold text-[#102a43] sm:text-3xl">{tr('publicSafetyTitle', 'Keep important help numbers close')}</h2>
                 <p className="mt-2 leading-relaxed text-slate-600">{tr('publicSafetyIntro', 'For police, fire or ambulance emergency assistance in India, call 112.')}</p>
               </div>
