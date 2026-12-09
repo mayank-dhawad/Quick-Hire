@@ -315,4 +315,52 @@ describe('Multilingual Translation Dictionary', () => {
       }
     }
   });
+
+  describe('Role dashboard localization coverage', () => {
+    const dashboardKeys = [
+      "dashboardPreviousProfileQuestion",
+      "dashboardPermanentAccount",
+      "dashboardSkillsLabel",
+      "dashboardAppliedJobs",
+      "dashboardCompletedWork",
+      "dashboardReviewsRatings",
+      "dashboardDirectPayoutSetup",
+      "dashboardSavedUpiId",
+      "dashboardBankAccountIfsc",
+      "dashboardPayoutReadiness",
+      "dashboardAppliedActiveWorkRecords",
+      "dashboardLoadingJobRecords",
+      "dashboardBrowseJobsFeed",
+      "dashboardAssignmentConfirmed",
+      "dashboardWageSettlementReceived",
+      "dashboardEquipmentRentalActivity",
+      "dashboardNotificationsSmsHistory",
+      "dashboardEmployerReportedAgreement",
+      "dashboardInAppApplication",
+      "dashboardNoShow",
+      "dashboardAttendanceConfirmedReady",
+      "dashboardFullyPaid",
+      "dashboardLoadingPreviouslyHired",
+      "dashboardEmployerSettlementsHistory",
+      "dashboardLoadingPaymentHistory",
+      "dashboardOneTimeClaimCode",
+      "dashboardCallWorker",
+      "dashboardHireAcceptWorker",
+      "dashboardDeclineApplicant",
+      "dashboardMarkDidNotArrive",
+      "dashboardRateWorkerPerformance",
+      "dashboardLinkingProfile",
+      "dashboardLinkMyProfile"
+];
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const key of dashboardKeys) {
+        it(`provides a translated role-dashboard label for "${key}" in ${lang}`, () => {
+          const value = getTranslation(lang, key);
+          expect(value.trim().length).toBeGreaterThan(0);
+          expect(value).not.toBe(key);
+        });
+      }
+    }
+  });
+
 });
