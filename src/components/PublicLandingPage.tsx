@@ -103,7 +103,7 @@ export function PublicLandingPage({
                 <div className="flex items-start justify-between gap-5">
                   <div>
                     <p className="text-[11px] font-extrabold tracking-[0.22em] text-[#f5a64b]">QUICKHIRE</p>
-                    <h2 className="mt-3 max-w-[470px] text-2xl font-bold leading-[1.35] sm:text-[28px]">{tr('publicTrustSummary', '{tr('publicTrustSummary', 'A shared platform for job discovery, work coordination and clearer work and wage records.')}')}</h2>
+                    <h2 className="mt-3 max-w-[470px] text-2xl font-bold leading-[1.35] sm:text-[28px]">{tr('publicTrustSummary', 'A shared platform for job discovery, work coordination and clearer work and wage records.')}</h2>
                   </div>
                   <div className="mt-10 hidden rounded-2xl bg-white/10 p-4 text-[#f5b45f] sm:block"><Users className="h-7 w-7" /></div>
                 </div>
