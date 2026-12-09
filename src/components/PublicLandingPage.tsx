@@ -441,7 +441,6 @@ export function PublicLandingPage({
   const [featureRole, setFeatureRole] = useState<'worker' | 'employer' | 'shared'>('worker');
 
   const sections = [
-    { label: tr('publicNavAbout', 'About'), id: 'about' },
     { label: tr('publicFaqWho', 'Who can use QuickHire?'), id: 'community' },
     { label: tr('publicNavHow', 'How It Works'), id: 'how-it-works' },
     { label: tr('publicNavFeatures', 'Features'), id: 'features' },
@@ -551,18 +550,6 @@ export function PublicLandingPage({
           </div>
         </section>
 
-        <section id="about" className="scroll-mt-28 border-y border-slate-200 bg-gradient-to-b from-[#f5f8f5] to-white px-5 py-20 sm:px-8">
-          <div className="mx-auto max-w-6xl">
-            <p className="text-xs font-extrabold tracking-[0.18em] text-green-700">{tr('publicAboutTitle', 'ABOUT QUICKHIRE')}</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">{tr('publicAboutBody', 'Local work. Clearer connections.')}</h2>
-            <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-600">{tr('publicAboutDescription', 'QuickHire connects rural workers and employers through one platform for discovering opportunities, coordinating assignments and keeping clearer work records.')}</p>
-            <div className="mt-9 grid gap-4 md:grid-cols-3">
-              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Users className="h-7 w-7 text-green-700" /><h3 className="mt-3 font-bold">{tr('publicWorkerTitle', 'For workers')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideJobsDescription', 'Find nearby work, apply and keep a record of completed jobs.')}</p></article>
-              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><Building2 className="h-7 w-7 text-[#c7781b]" /><h3 className="mt-3 font-bold">{tr('publicEmployerTitle', 'For employers')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideEmployerDescription', 'Post work, connect with local people and coordinate assignments.')}</p></article>
-              <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><ClipboardCheck className="h-7 w-7 text-[#102a43]" /><h3 className="mt-3 font-bold">{tr('publicFeatureWages', 'Clear records')}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{tr('publicGuideWagesDescription', 'Keep job, application and wage information together.')}</p></article>
-            </div>
-          </div>
-        </section>
         <section id="community" className="scroll-mt-28 border-b border-slate-200 bg-white px-5 py-16 sm:px-8">
           <div className="mx-auto max-w-6xl">
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-[#fbfcf8] shadow-sm">
