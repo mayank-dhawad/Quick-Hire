@@ -217,3 +217,61 @@ Treat the repository migration as the reference implementation, but do not blind
 - applies explicit function ACLs without changing unrelated payment, complaint, or profile policies.
 
 Run the candidate on the isolated CI database with positive and negative tests for worker, employer, suspended/deactivated employer, administrator, trusted service-role, duplicate payment reference, mismatched assignment, incomplete work, UTR collision, and machine-rental rejection. Only after that validation should it be included in a separately reviewed production change plan.
+
+
+## Final read-only production inventory — 2026-12-09
+
+A follow-up catalog and aggregate-only data check was run after the payment preflight. No row-level personal data was selected and no production writes were executed.
+
+### Profile and worker counts
+
+| Metric | Live count |
+|---|---:|
+| Profiles | 21 |
+| Assisted profiles | 0 |
+| Deactivated profiles | 0 |
+| Suspended profiles | 0 |
+| Profiles with no phone value | 5 |
+| Profiles with a creator reference | 0 |
+| Worker rows | 15 |
+| Profiles linked to worker rows | 15 |
+| Worker rows without a profile | 0 |
+| Profiles without a matching Auth user | 0 |
+| Creator references without a matching Auth user | 0 |
+| Duplicate non-null phone groups | 0 |
+
+The counts show that no assisted-profile rows currently depend on the proposed identity changes, and there are no duplicate phone groups today. They do **not** eliminate the risk of changing Auth-user deletion semantics or removing the profile-to-Auth foreign key. Five profiles have no phone value; preserve these rows and do not infer that they are safe to delete or backfill.
+
+### Current production payment and authorization state
+
+- `public.payments` contains 0 rows.
+- No duplicate normalized UTR groups were found.
+- The new normalized UTR unique index and wage-payment BEFORE INSERT guard are absent.
+- The live `record_direct_payment` function has the expected nine-argument signature and existing assignment/job/completion/overpayment checks, but does not require an active Employer account or a stable payment reference.
+- The live `enforce_employer_work_completion()` trigger function checks job ownership/admin and completion timestamp, but not current Employer role/account status and has no trusted service-role bypass.
+- The live `enforce_worker_employer_role_boundary()` trigger function has no explicit service-role bypass and remains executable by `anon` and `authenticated`. It is trigger-only; its client EXECUTE grant should be removed as part of a reviewed privilege change, not by blanket revoking unrelated functions.
+- Supabase security advisor currently reports 8 SECURITY DEFINER functions executable by authenticated users, leaked-password protection disabled, 28 RLS policies with per-row auth-function evaluation, and 2 multiple-permissive-policy findings. Each SECURITY DEFINER function requires caller/authorization review before changing grants.
+
+### Release disposition
+
+| Area | Current disposition |
+|---|---|
+| Frontend/application code | CI passed on code commit `87d46b3d02fb018c9ef465d5ea5b2396cef8b0bb` |
+| Full repository migration chain | Isolated CI rebuild and all database integrity/security steps passed on that code commit |
+| Latest PR-head documentation commit | Preview deployment READY; docs-only commit `417961e19109e5e772e4a6a6902113977827d65d` |
+| Assisted-profile production migration | Not approved for production; requires full identity/FK/Auth deletion and RLS review |
+| Payment hardening | Candidate migration passed isolated CI, but exact live function/ACL/dependency diff and forward-only release plan remain required |
+| Missing migration source recovery | Five original sources remain unavailable; do not fabricate or mark applied |
+| Production migration ledger repair | Not safe until every version is matched to exact live object definitions |
+| Production deployment | Hold until the database plan is reviewed and the intended branch/deployment impact is confirmed |
+
+### Required order to finish release safely
+
+1. Export a no-row-data schema baseline for all affected objects (tables, constraints, indexes, views, triggers, functions, policies, grants) and retain a recoverable production backup/PITR point.
+2. Recover the five missing historical migration SQL files from authoritative deployment artifacts/backups. If recovery is impossible, preserve them as explicitly unreconstructed history and do not invent equivalent migration text.
+3. Prepare separate forward-only production migrations: (a) role-boundary/service-role function and trigger ACL correction; (b) wage-payment authorization, mandatory payment reference, insert guard, normalized UTR uniqueness and explicit RPC grants; (c) assisted-profile identity/claim schema and Auth deletion/anonymization semantics; (d) admin-notifications-only schema. Do not run the old mixed complaints migration unchanged.
+4. For each migration, document preflight assertions, exact object diffs, lock/availability impact, post-deploy checks, and forward-fix/restore strategy. Test the complete sequence against the isolated CI rebuild and security/integrity suite. The CI database is not production and does not replace a production-like rehearsal.
+5. Apply changes only in dependency order after explicit production release authorization. Do not run a blind `supabase db push`, do not mark missing versions applied merely to silence drift, and do not deploy code that depends on an unapplied schema.
+6. After schema verification, release the tested application commit through the intended production branch, verify the Vercel production deployment and custom-domain alias, then run authenticated worker/employer/admin smoke tests using controlled test accounts. Never use real user accounts for destructive smoke tests.
+
+**Audit boundary:** This update is documentation of read-only observations. It does not authorize or perform production DDL, DML, migration-history repair, Auth setting changes, or Vercel production promotion.
