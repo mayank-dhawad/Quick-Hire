@@ -26,17 +26,32 @@ A paused Free project can be resumed; resuming is different from restoring a del
 - Never commit `.env` files, service-role keys, database passwords, or other secrets.
 - Vercel deployments are useful rollback points for frontend code, but they are not database backups.
 
-## 3. Make a manual database export (no Docker)
+## 3. Make a manual database export (Docker / PostgreSQL 17)
 
-Use a trusted native PostgreSQL client installation on your computer (the PostgreSQL command-line tools provide `pg_dump` and `pg_restore`). Obtain the database connection details from the Supabase dashboard. Treat the database password and connection string as secrets.
+Use a trusted PostgreSQL 17 command-line client (the official `postgres:17` Docker image provides `pg_dump` and `pg_restore`). Obtain the database connection details from the Supabase dashboard. Treat the database password and connection string as secrets.
 
-A public-schema export can be made with:
+The verified Windows PowerShell workflow used a Docker container and Supabase's Session Pooler (port 5432):
 
 ```powershell
-pg_dump --format=custom --no-owner --no-acl --schema=public --file="quickhire-public-YYYYMMDD.dump" "YOUR_SUPABASE_DATABASE_CONNECTION_STRING"
+docker run --rm -it `
+  -v "${HOME}\QuickHireBackups:/backups" `
+  -e PGSSLMODE=require `
+  postgres:17 `
+  pg_dump -h YOUR_SUPABASE_POOLER_HOST `
+  -p 5432 `
+  -U YOUR_SUPABASE_DATABASE_USER `
+  -d postgres `
+  -W `
+  --format=custom `
+  --no-owner `
+  --no-acl `
+  --schema=public `
+  -f /backups/quickhire-public-YYYYMMDD.dump
 ```
 
-Keep the dump outside the repository, in at least two secure locations. Record the date, project reference, and command/tool version. Do not paste connection strings or passwords into chat, GitHub, screenshots, or source files.
+Enter the database password only at the interactive prompt. Do not put it in the command, a script, chat, GitHub, or screenshots.
+
+Keep the dump outside the repository, in at least two secure locations. Record the date, project reference, and tool version. Never commit the dump or credentials to Git.
 
 **Important limitation:** This is a public-schema backup, not a complete Supabase disaster-recovery image. It does not back up managed Auth users/settings, Storage object bytes, all Supabase-managed configuration, or necessarily every platform-level setting. It must not be described as a complete backup.
 
@@ -55,11 +70,34 @@ A backup is not verified merely because a file exists.
 
 - Confirm the dump command exits successfully and the file is non-empty.
 - Record a SHA-256 checksum and store it with the backup.
+- Run `pg_restore --list` to verify the archive can be read.
 - Periodically restore the dump into a separate disposable PostgreSQL/Supabase test environment (never over production).
 - Check expected tables, row counts, indexes, functions, triggers, and RLS policies after restore.
 - Keep a dated verification note with the restore result and any exclusions.
 
 Do not test restoration against the live production database.
+
+### 4.1 Verified QuickHire public-schema backup — 2026-12-13
+
+**Result:** The custom-format dump was readable and was restored into a disposable local Docker PostgreSQL 17 container. All 17 application tables were present after restore. The test did not connect to or write to the live production database.
+
+**Backup artifact (kept outside Git):**
+- Local path: `C:\Users\dhawa\QuickHireBackups\quickhire-public-20261213.dump`
+- A second copy was placed in a separate safe location by the project owner.
+- SHA-256: `0C41FA4313D3F04B5F615AC67A7310E2CC909707BD9EC9503B77C3F7F537CE30`
+- Dump format: PostgreSQL custom archive; exported `public` schema only.
+- Local Docker PostgreSQL image/tool: PostgreSQL 17 (local `pg_dump/pg_restore` tool reported 17.12; production server had been observed as PostgreSQL 17.11).
+
+**Restore verification:**
+- `pg_restore --list` successfully read the archive.
+- The disposable restore database contained all 17 expected public tables: `admin_audit_logs`, `admin_users`, `complaints`, `equipment`, `job_records`, `jobs`, `notifications`, `payment_audit_events`, `payments`, `phone_otps`, `profile_private_details`, `profiles`, `rental_records`, `reviews`, `worker_contact_logs`, `worker_contact_rate_limits`, and `workers`.
+- Verified sample row counts: `profiles` 21; `workers` 15; `jobs` 11; `job_records` 8; `payments` 0; `reviews` 0.
+- A catalog query returned 31 public-schema foreign-key constraints, all with `convalidated = true`.
+- The restored `profiles` and `workers` counts matched the 2026-12-09 production inventory.
+
+**Important test caveat:** A vanilla PostgreSQL container does not include Supabase's managed Auth schema, roles, or helper functions. The first restore attempt therefore reported errors. For the local-only test, minimal placeholder roles, an `auth` schema, an `auth.users(id)` table, an `auth.uid()` helper, and the `extensions.uuid-ossp` extension were created. Placeholder Auth IDs were inserted to satisfy restored foreign-key references, and the two remaining Auth foreign keys were then created and validated. These are test scaffolding only; they are not real Supabase Auth accounts and do not prove Auth recovery. The result should be described as a **successful public-schema restore and relational-integrity test with local Auth placeholders**, not as a clean native Supabase restore or a full disaster-recovery test.
+
+The disposable container used for this test was named `quickhire-restore-check`. Keep it until the verification has been documented and any desired additional checks are complete; it can then be removed with `docker rm -f quickhire-restore-check`. Do not remove the backup copies.
 
 ## 5. Production database warning for this project
 
