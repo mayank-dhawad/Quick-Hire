@@ -43,19 +43,6 @@ vi.mock('../lib/geocoding', () => ({
     if (lat2 === 18.8256) return 60.5;
     return 120.0;
   }),
-  resolveLocalityCoordinates: vi.fn((input: unknown) => {
-    const str = typeof input === 'string' ? input : '';
-    if (str.toLowerCase().includes('nagpur')) {
-      return { latitude: 21.1458, longitude: 79.0882, displayName: 'Nagpur, Maharashtra' };
-    }
-    if (str.toLowerCase().includes('shirur')) {
-      return { latitude: 18.8256, longitude: 74.3789, displayName: 'Shirur, Pune, Maharashtra' };
-    }
-    if (str.toLowerCase().includes('pune')) {
-      return { latitude: 18.5204, longitude: 73.8567, displayName: 'Pune, Maharashtra' };
-    }
-    return null;
-  }),
   getSavedPreferredLocation: vi.fn(() => null),
   savePreferredLocation: vi.fn(),
   getRecentLocations: vi.fn(() => [
@@ -179,12 +166,61 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
         phone_number: '9876543212',
         is_assisted_profile: false,
         village: 'Remote Village',
+        latitude: 18.8256,
+        longitude: 74.3789,
       },
     },
   ];
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('lists employer-owned assisted profiles and opens the selected profile for editing', async () => {
+    const profileBuilder: Record<string, unknown> = {};
+    profileBuilder.select = vi.fn(() => profileBuilder);
+    profileBuilder.eq = vi.fn(() => profileBuilder);
+    profileBuilder.order = vi.fn().mockResolvedValue({
+      data: [{
+        id: 'assisted-worker-1',
+        full_name: 'Shivaji Rao',
+        phone_number: '+919123456789',
+        category: 'Agriculture',
+        location: 'Satara',
+        created_at: '2026-12-01T10:00:00Z',
+      }],
+      error: null,
+    });
+    vi.mocked(supabase.from).mockImplementationOnce(() => profileBuilder as unknown as ReturnType<typeof supabase.from>);
+
+    const onCreate = vi.fn();
+    const onEdit = vi.fn();
+    render(
+      <WorkersTab
+        workersLoading={false}
+        selectedCategory="All"
+        onSelectCategory={vi.fn()}
+        searchQuery=""
+        onSearchQueryChange={vi.fn()}
+        filteredWorkers={[]}
+        user={mockUser}
+        onRequireLogin={vi.fn()}
+        onRegisterSkillProfile={vi.fn()}
+        onOpenWorkerDiscovery={vi.fn()}
+        canManageAssistedProfiles={true}
+        onCreateAssistedProfile={onCreate}
+        onEditAssistedProfile={onEdit}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Shivaji Rao')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add assisted worker/i }));
+    expect(onCreate).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    expect(onEdit).toHaveBeenCalledWith('assisted-worker-1');
   });
 
   it('renders all workers normally when no location search or radius filter is active', () => {
@@ -382,7 +418,7 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
       await waitFor(() => {
         expect(screen.getByTestId('mock-workers-map')).toBeInTheDocument();
         expect(screen.getByTestId('map-center-coords')).toHaveTextContent('21.1458,79.0882');
-        expect(screen.getByTestId('map-center-label')).toHaveTextContent('Nagpur, Maharashtra');
+        expect(screen.getByTestId('map-center-label')).toHaveTextContent('Nagpur');
       });
     });
 
@@ -605,6 +641,11 @@ describe('WorkersTab - Nearby Workers Search Feature', () => {
       const locInput = screen.getByPlaceholderText(/Enter village, town, or district/i);
       fireEvent.change(locInput, { target: { value: 'Pune' } });
       fireEvent.click(screen.getByText('Find Nearby'));
+
+      // Wait until the geocoding request has completed before changing the radius.
+      await waitFor(() => {
+        expect(screen.getByText(/0 km away/i)).toBeInTheDocument();
+      });
 
       // Click Custom radius button
       const customBtn = screen.getByRole('button', { name: 'Custom' });

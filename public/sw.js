@@ -1,24 +1,22 @@
 /**
  * QuickHire Production Service Worker
- * Version: 1.1.0
+ * Version: 1.3.0
  * 
  * Strategy:
  * 1. Network-Only for all Supabase API, authentication, database mutations, and sensitive endpoints.
  * 2. Network-First with SPA Shell Cache Fallback for HTML navigations.
- * 3. Cache-First (with network refresh) for versioned static assets (JS, CSS, icons, fonts).
- * 4. Stale-While-Revalidate for local app shell assets.
+ * 3. Cache-First for same-origin static build assets and public icons.
+ * 4. Network-Only for every other GET request so private/dynamic data is never cached.
  */
 
-const CACHE_VERSION = 'v1.2.0';
+const CACHE_VERSION = 'v1.3.0';
 const PRECACHE_NAME = `quickhire-precache-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `quickhire-runtime-${CACHE_VERSION}`;
 
-// Precached app shell assets
-const PRECACHE_URLS = [
-  '/',
-  '/index.html',
-  '/offline.html',
-  '/manifest.webmanifest',
+// Core files must be available for a reliable offline app-shell launch.
+// Optional icons are cached independently so one missing icon cannot cancel the whole install.
+const CORE_SHELL_URLS = ['/', '/index.html', '/offline.html', '/manifest.webmanifest'];
+const OPTIONAL_PUBLIC_ASSETS = [
   '/manifest.json',
   '/favicon.svg',
   '/icons/favicon-32.png',
@@ -31,35 +29,42 @@ const PRECACHE_URLS = [
 
 // Domains and endpoints that MUST NEVER be cached under any circumstances
 function isSensitiveOrDynamic(url) {
-  const urlStr = url.toString().toLowerCase();
-  
-  // 1. Supabase Auth, REST API, RPC, Storage
-  if (urlStr.includes('.supabase.co')) return true;
-  if (urlStr.includes('/auth/v1/')) return true;
-  if (urlStr.includes('/rest/v1/')) return true;
-  if (urlStr.includes('/storage/v1/')) return true;
+  const hostname = url.hostname.toLowerCase();
+  const pathname = url.pathname.toLowerCase();
 
-  // 2. SMS / OTP endpoints (Fast2SMS / Hooks)
-  if (urlStr.includes('fast2sms')) return true;
-  if (urlStr.includes('send-sms')) return true;
+  // Supabase Auth, REST, RPC, Storage and Edge Functions must never enter Cache Storage.
+  if (hostname === 'supabase.co' || hostname.endsWith('.supabase.co')) return true;
+  if (pathname.startsWith('/auth/v1/')) return true;
+  if (pathname.startsWith('/rest/v1/')) return true;
+  if (pathname.startsWith('/storage/v1/')) return true;
+  if (pathname.startsWith('/functions/v1/')) return true;
 
-  // 3. Geocoding private coordinates
-  if (urlStr.includes('nominatim.openstreetmap.org')) return true;
+  // SMS / OTP providers and geocoding requests can contain private user data.
+  if (hostname.includes('fast2sms') || pathname.includes('send-sms')) return true;
+  if (hostname === 'nominatim.openstreetmap.org') return true;
 
   return false;
 }
 
-// 1. INSTALL EVENT — Precache shell and skip waiting
+// 1. INSTALL EVENT — Cache the core shell, then best-effort cache optional public assets.
+// The new worker waits for the user to accept the in-app update prompt.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(PRECACHE_NAME)
-      .then((cache) => {
-        return cache.addAll(PRECACHE_URLS).catch((err) => {
-          console.warn('[QuickHire SW] Precache partial error (ignored for resilient start):', err);
-        });
-      })
-      .then(() => undefined)
+    caches.open(PRECACHE_NAME).then(async (cache) => {
+      // Fail installation if a required shell document cannot be cached.
+      await cache.addAll(CORE_SHELL_URLS);
+
+      // Optional icons and legacy manifest are independent; a missing one must not
+      // prevent the app shell from being installed or launched offline.
+      const results = await Promise.allSettled(
+        OPTIONAL_PUBLIC_ASSETS.map((asset) => cache.add(asset))
+      );
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          console.warn('[QuickHire SW] Optional asset was not precached:', OPTIONAL_PUBLIC_ASSETS[index]);
+        }
+      });
+    })
   );
 });
 
@@ -138,12 +143,10 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(async () => {
-          // SPA offline fallback: Match exact request, then /index.html, then /
+          // Never cache the requested URL (it may contain private query parameters).
+          // Use only the known public app shell, then the standalone offline explanation.
           const cache = await caches.open(PRECACHE_NAME);
-          const cachedIndex =
-            (await cache.match(request)) ||
-            (await cache.match('/index.html')) ||
-            (await cache.match('/'));
+          const cachedIndex = (await cache.match('/index.html')) || (await cache.match('/'));
 
           if (cachedIndex) {
             return cachedIndex;
@@ -168,13 +171,10 @@ self.addEventListener('fetch', (event) => {
     url.origin === self.location.origin &&
     (url.pathname.startsWith('/assets/') ||
       url.pathname.startsWith('/icons/') ||
-      url.pathname.endsWith('.js') ||
-      url.pathname.endsWith('.css') ||
+      url.pathname === '/favicon.svg' ||
+      url.pathname === '/quickhire-logo.svg' ||
       url.pathname.endsWith('.woff2') ||
-      url.pathname.endsWith('.woff') ||
-      url.pathname.endsWith('.svg') ||
-      url.pathname.endsWith('.png') ||
-      url.pathname.endsWith('.jpg'));
+      url.pathname.endsWith('.woff'));
 
   if (isStaticAsset) {
     event.respondWith(
@@ -201,24 +201,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // E. All Other GET Requests: Stale-While-Revalidate
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(RUNTIME_CACHE_NAME).then((cache) => {
-              cache.put(request, responseClone);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || fetchPromise;
-    })
-  );
+  // E. All other GET requests (including same-origin API routes) are network-only.
+  // Do not cache profile, job, payment, dashboard, or other dynamic responses.
+  event.respondWith(fetch(request));
 });
 
 // 4. MESSAGE EVENT — Support SKIP_WAITING for instant user-triggered updates

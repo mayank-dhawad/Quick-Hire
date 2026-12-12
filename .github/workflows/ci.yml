@@ -2,12 +2,16 @@ name: QuickHire CI
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - feature/quickhire-platform-upgrade
+  workflow_dispatch:
   push:
     branches:
       - main
       - "production-hotfix/**"
       - "fix/quickhire-live-hardening-final"
+      - "fix/role-dashboard-public-portal-verification"
       - "integration/quickhire-production-ready"
 
 permissions:
@@ -133,6 +137,9 @@ jobs:
 
       - name: Verify employer-only wage completion and payment authorization
         run: psql "postgresql://postgres:postgres@127.0.0.1:54332/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/22_employer_wage_authorization_regression.sql
+
+      - name: Verify protected profile identity and self-reactivation
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54332/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/24_profile_identity_and_reactivation_regression.sql
 
       - name: Stop local Supabase
         if: always()

@@ -8,7 +8,6 @@ import {
   getRecentLocations,
   saveRecentLocation,
   KNOWN_INDIAN_PINCODES,
-  resolveLocalityCoordinates,
   searchLocationSuggestions,
   geocodePreferredLocation,
 } from './geocoding';
@@ -79,7 +78,7 @@ describe('Geocoding & Geographic Distance Logic', () => {
         longitude: 73.8567,
         displayName: 'Pune, Maharashtra, India',
       };
-      localStorage.setItem('quickhire_geo_cache_pune, maharashtra', JSON.stringify(cached));
+      localStorage.setItem('quickhire_geo_cache_v2_pune, maharashtra', JSON.stringify(cached));
 
       const res = await geocodeAddress('Pune, Maharashtra');
       expect(res).toEqual(cached);
@@ -123,7 +122,7 @@ describe('Geocoding & Geographic Distance Logic', () => {
     });
   });
 
-  describe('Indian PIN codes and Offline Centroid Resolution', () => {
+  describe('Indian PIN codes and explicitly selected PIN approximations', () => {
     it('resolves key Indian PIN codes to valid approximate centroids', () => {
       expect(KNOWN_INDIAN_PINCODES['411001']).toBeDefined();
       expect(KNOWN_INDIAN_PINCODES['411001'].city).toBe('Pune');
@@ -131,20 +130,6 @@ describe('Geocoding & Geographic Distance Logic', () => {
       expect(KNOWN_INDIAN_PINCODES['412210'].city).toBe('Shirur');
       expect(KNOWN_INDIAN_PINCODES['221001'].city).toBe('Varanasi');
       expect(KNOWN_INDIAN_PINCODES['560001'].city).toBe('Bengaluru');
-    });
-
-    it('resolveLocalityCoordinates matches 6-digit PIN code anywhere in query string', () => {
-      const res = resolveLocalityCoordinates('Near Gram Panchayat, 412210, Maharashtra');
-      expect(res).not.toBeNull();
-      expect(res?.city).toBe('Shirur');
-      expect(res?.isApproximatePincode).toBe(true);
-    });
-
-    it('resolveLocalityCoordinates matches prominent rural localities offline', () => {
-      const res = resolveLocalityCoordinates('Ranjangaon');
-      expect(res).not.toBeNull();
-      expect(res?.city).toBe('Shirur');
-      expect(res?.latitude).toBeCloseTo(18.7561, 2);
     });
   });
 
@@ -164,11 +149,22 @@ describe('Geocoding & Geographic Distance Logic', () => {
       expect(suggestions[0].displayName).toContain('Shirur');
     });
 
-    it('returns instant offline locality matches for known towns', async () => {
+    it('resolves ordinary town names only through the live geocoder', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [{
+          lat: '18.1517',
+          lon: '74.5770',
+          display_name: 'Baramati, Pune, Maharashtra, India',
+          type: 'town',
+          class: 'place',
+          address: { city: 'Baramati', state_district: 'Pune', state: 'Maharashtra', postcode: '413102' },
+        }],
+      });
       const suggestions = await searchLocationSuggestions('Baramati');
-      expect(suggestions.length).toBeGreaterThan(0);
       expect(suggestions[0].city).toBe('Baramati');
-      expect(suggestions[0].latitude).toBeCloseTo(18.1517, 2);
+      expect(suggestions[0].latitude).toBe(18.1517);
+      expect(global.fetch).toHaveBeenCalled();
     });
   });
 
@@ -181,11 +177,11 @@ describe('Geocoding & Geographic Distance Logic', () => {
       expect(res?.latitude).toBeCloseTo(18.5204, 2);
     });
 
-    it('resolves offline locality without requiring network call', async () => {
-      const res = await geocodePreferredLocation('Shirur');
-      expect(res).not.toBeNull();
-      expect(res?.city).toBe('Shirur');
-      expect(res?.latitude).toBeCloseTo(18.8256, 2);
+    it('does not fabricate coordinates for an unresolved locality', async () => {
+      global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
+      const res = await geocodePreferredLocation('Unmapped Rural Hamlet 999XYZ');
+      expect(res).toBeNull();
+      expect(global.fetch).toHaveBeenCalled();
     });
 
     it('returns null gracefully for completely empty query', async () => {

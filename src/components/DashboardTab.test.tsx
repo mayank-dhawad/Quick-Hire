@@ -284,6 +284,29 @@ describe('DashboardTab - Worker Ratings & Previously Hired Workers Features', ()
     );
   });
 
+  it('keeps administrator accounts out of worker/employer data and links to the protected admin console', async () => {
+    const onNavigateAdmin = vi.fn();
+    render(
+      <DashboardTab
+        user={mockUser}
+        userRole="admin"
+        myPostedJobs={[]}
+        loadingMyJobs={false}
+        onNavigateTab={vi.fn()}
+        onRequireLogin={vi.fn()}
+        onMarkJobCompleted={vi.fn()}
+        onBrowseWorkers={vi.fn()}
+        onPayWage={vi.fn()}
+        onNavigateAdmin={onNavigateAdmin}
+      />
+    );
+
+    expect(screen.getByRole('heading', { name: /Administrator dashboard/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Open administrator console/i }));
+    expect(onNavigateAdmin).toHaveBeenCalledTimes(1);
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
+
   it('loads worker private banking details from profile_private_details and selects safe columns from profiles', async () => {
     const selectedColumns: string[] = [];
     const tablesQueried: string[] = [];
@@ -331,6 +354,7 @@ describe('DashboardTab - Worker Ratings & Previously Hired Workers Features', ()
       return {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        in: vi.fn().mockReturnThis(),
         or: vi.fn().mockReturnThis(),
         order: vi.fn().mockResolvedValue({ data: [], error: null }),
         single: vi.fn().mockResolvedValue({ data: null, error: null }),

@@ -13,7 +13,8 @@ DECLARE
     'public.validate_job_record_transition()',
     'public.validate_payment_integrity_and_limits()',
     'public.prevent_payment_deletion()',
-    'public.prevent_audit_tampering()'
+    'public.prevent_audit_tampering()',
+    'public.enforce_worker_employer_role_boundary()'
   ];
 BEGIN
   -- Regression guard: jobs has one public SELECT policy, not a duplicate

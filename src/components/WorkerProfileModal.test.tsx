@@ -85,7 +85,6 @@ vi.mock('../lib/geocoding', () => ({
       isApproximatePincode: false,
     };
   }),
-  resolveLocalityCoordinates: vi.fn(() => null),
 }));
 
 describe('WorkerProfileModal Component - Schema Resiliency & Profile Management', () => {
@@ -208,7 +207,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     expect(screen.queryByText('Pooja Sharma')).not.toBeInTheDocument();
   });
 
-  it('gracefully handles missing location column by omitting location on upsert retry', async () => {
+  it('keeps canonical worker work-area fields when retrying after an optional-column error', async () => {
     const upsertProfilesCalls: Record<string, unknown>[] = [];
     const upsertWorkersCalls: Record<string, unknown>[] = [];
 
@@ -239,11 +238,11 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
           maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
           upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
             upsertWorkersCalls.push(payload);
-            // Simulate missing daily_wage or location column on workers table
-            if ('daily_wage' in payload || 'location' in payload) {
+            // Simulate an optional description column missing; the retry must retain work-area fields.
+            if ('experience_description' in payload) {
               return Promise.resolve({
                 data: null,
-                error: { code: '42703', message: 'column workers.location does not exist' },
+                error: { code: '42703', message: 'column workers.experience_description does not exist' },
               });
             }
             return Promise.resolve({ data: payload, error: null });
@@ -308,10 +307,11 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
     expect(upsertProfilesCalls[1].district).toBe('Meerut');
     expect(upsertProfilesCalls[1].state).toBe('Uttar Pradesh');
 
-    // Verify workers retry omitted daily_wage and location
+    // Retry may omit optional description fields, but must keep canonical work-area fields.
     expect(upsertWorkersCalls.length).toBe(2);
-    expect(upsertWorkersCalls[1]).not.toHaveProperty('location');
-    expect(upsertWorkersCalls[1]).not.toHaveProperty('daily_wage');
+    expect(upsertWorkersCalls[1]).toHaveProperty('location');
+    expect(upsertWorkersCalls[1]).toHaveProperty('preferred_work_location');
+    expect(upsertWorkersCalls[1]).not.toHaveProperty('experience_description');
     expect(upsertWorkersCalls[1].category).toBe('Agriculture');
   });
 
@@ -471,6 +471,105 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
         p_secret: expect.stringMatching(/^[A-HJ-NP-Z2-9]{24}$/),
       })
     );
+  });
+
+  it('loads and updates an existing assisted profile without creating a duplicate or changing its owner', async () => {
+    const employerId = 'employer-user-123';
+    const assistedId = 'assisted-worker-456';
+    const existingProfile = {
+      id: assistedId,
+      full_name: 'Suresh Patil',
+      phone_number: '+919876543210',
+      email: null,
+      village: 'Karad',
+      district: 'Satara',
+      state: 'Maharashtra',
+      category: 'Agriculture',
+      experience_years: 4,
+      daily_wage: 550,
+      skills: ['Harvesting'],
+      role: 'worker',
+      is_assisted_profile: true,
+      created_by: employerId,
+    };
+    const profileEqCalls: unknown[][] = [];
+    const profileUpserts: Record<string, unknown>[] = [];
+    const workerUpserts: Record<string, unknown>[] = [];
+
+    const mockFrom = vi.fn().mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        const profileBuilder: Record<string, unknown> = {};
+        profileBuilder.select = vi.fn(() => profileBuilder);
+        profileBuilder.eq = vi.fn((...args: unknown[]) => {
+          profileEqCalls.push(args);
+          return profileBuilder;
+        });
+        profileBuilder.maybeSingle = vi.fn().mockResolvedValue({ data: existingProfile, error: null });
+        profileBuilder.upsert = vi.fn().mockImplementation((payload: Record<string, unknown>) => {
+          profileUpserts.push(payload);
+          return Promise.resolve({ data: payload, error: null });
+        });
+        return profileBuilder;
+      }
+      if (table === 'workers') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: { id: assistedId, category: 'Agriculture', skills: ['Harvesting'], experience_years: 4, daily_wage: 550 },
+            error: null,
+          }),
+          upsert: vi.fn().mockImplementation((payload: Record<string, unknown>) => {
+            workerUpserts.push(payload);
+            return Promise.resolve({ data: payload, error: null });
+          }),
+        };
+      }
+      return {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        upsert: vi.fn().mockResolvedValue({ error: null }),
+      };
+    });
+    vi.mocked(supabase.from).mockImplementation(mockFrom as unknown as (relation: string) => ReturnType<typeof supabase.from>);
+
+    const mockSaved = vi.fn();
+    render(
+      <WorkerProfileModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onSaved={mockSaved}
+        currentLang="English"
+        user={{ id: employerId, phone: '+919000000001' } as unknown as User}
+        isAssistedRegistration={true}
+        assistedWorkerId={assistedId}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Suresh Patil')).toBeInTheDocument();
+    });
+
+    expect(profileEqCalls).toContainEqual(['id', assistedId]);
+    expect(profileEqCalls).toContainEqual(['created_by', employerId]);
+    expect(profileEqCalls).toContainEqual(['is_assisted_profile', true]);
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Rampur'), {
+      target: { value: 'Patan' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /update profile/i }));
+
+    await waitFor(() => {
+      expect(mockSaved).toHaveBeenCalled();
+    });
+
+    expect(profileUpserts).toHaveLength(1);
+    expect(profileUpserts[0].id).toBe(assistedId);
+    expect(profileUpserts[0].village).toBe('Patan');
+    expect(profileUpserts[0]).not.toHaveProperty('created_by');
+    expect(profileUpserts[0]).not.toHaveProperty('is_assisted_profile');
+    expect(workerUpserts[0].id).toBe(assistedId);
   });
 
   it('preserves existing profile ID when a returning worker edits and updates their profile', async () => {
@@ -920,4 +1019,7 @@ describe('WorkerProfileModal Component - Schema Resiliency & Profile Management'
       expect(screen.getByText(/25 km radius/i)).toBeInTheDocument();
     });
   });
+
+
+
 });

@@ -22,7 +22,7 @@ import { supabase } from '../lib/supabase';
 import { speakText } from '../lib/speech';
 import { VoiceSpeakerButton } from './VoiceSpeakerButton';
 import { getTranslation, formatLocalizedCurrency, formatLocalizedDate } from '../lib/translations';
-import { PaymentRecord, UPI_REGEX } from '../lib/paymentUtils';
+import { calculateAssignmentPaymentLedger, PaymentRecord, UPI_REGEX } from '../lib/paymentUtils';
 import { extractErrorMessage } from '../lib/errorHandler';
 
 interface DirectPaymentModalProps {
@@ -89,7 +89,8 @@ export function DirectPaymentModal({
   const [activePaymentId, setActivePaymentId] = useState<string | null>(null);
   const [existingPendingAttempt, setExistingPendingAttempt] = useState<PaymentRecord | null>(null);
   const [totalPreviouslyPaid, setTotalPreviouslyPaid] = useState<number>(0);
-  const [remainingBalance, setRemainingBalance] = useState<number>(defaultAmount || 500);
+  const [pendingVerificationAmount, setPendingVerificationAmount] = useState<number>(0);
+  const [remainingBalance, setRemainingBalance] = useState<number>(Math.max(0, Number(defaultAmount) || 0));
 
   // Cash payment confirmation
   const [cashHandedOver, setCashHandedOver] = useState(false);
@@ -112,7 +113,11 @@ export function DirectPaymentModal({
   useEffect(() => {
     if (!isOpen || !recipientId) return;
 
-    setAmount(String(defaultAmount || 500));
+    const totalPayable = Math.max(0, Number(defaultAmount) || 0);
+    setAmount(String(totalPayable));
+    setTotalPreviouslyPaid(0);
+    setPendingVerificationAmount(0);
+    setRemainingBalance(totalPayable);
     setStep('confirm');
     setUtrNumber('');
     setErrorMsg('');
@@ -152,35 +157,35 @@ export function DirectPaymentModal({
           setRecipientBank(null);
         }
 
-        // 2. Check for duplicate/existing pending payment attempt and multi-payment ledger
-        if (currentUser) {
+        // Scope all wage payments to the worker assignment, not the parent job.
+        if (paymentForType === 'worker_wage' && !assignmentId) {
+          setTotalPreviouslyPaid(0);
+          setPendingVerificationAmount(0);
+          setRemainingBalance(totalPayable);
+          setErrorMsg(t('validAssignmentReference'));
+          return;
+        }
+        if (currentUser && paymentForType === 'worker_wage' && assignmentId) {
           const { data: existingData } = await supabase
             .from('payments')
             .select('*')
             .eq('payer_id', currentUser.id)
             .eq('payee_id', recipientId)
+            .eq('assignment_id', assignmentId)
             .order('created_at', { ascending: false });
 
-          if (existingData && existingData.length > 0) {
-            const pending = existingData.find(p => ['created', 'pending', 'submitted'].includes(p.status || ''));
-            if (pending && (!referenceId || pending.reference_id === referenceId)) {
-              setExistingPendingAttempt(pending as unknown as PaymentRecord);
-              setActiveAttemptRef(pending.payment_reference || '');
-              setActivePaymentId(pending.id);
-            }
+          const assignmentPayments = (existingData || []) as unknown as PaymentRecord[];
+          const pending = assignmentPayments.find((payment) =>
+            payment.assignment_id === assignmentId &&
+            ['created', 'pending', 'submitted'].includes(payment.status || ''),
+          );
+          if (pending) setExistingPendingAttempt(pending);
 
-            // Compute ledger for this job reference
-            const matchingJobPays = referenceId
-              ? existingData.filter(p => p.reference_id === referenceId && ['completed', 'paid', 'submitted'].includes(p.status || ''))
-              : [];
-            const paidSum = matchingJobPays.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
-            const remBal = Math.max(0, (defaultAmount || 500) - paidSum);
-            setTotalPreviouslyPaid(paidSum);
-            setRemainingBalance(remBal);
-            if (remBal > 0) {
-              setAmount(String(remBal));
-            }
-          }
+          const ledger = calculateAssignmentPaymentLedger(assignmentPayments, assignmentId, totalPayable);
+          setTotalPreviouslyPaid(ledger.settledAmount);
+          setPendingVerificationAmount(ledger.pendingVerificationAmount);
+          setRemainingBalance(ledger.remainingBalance);
+          setAmount(String(ledger.remainingBalance));
         }
       } catch (err) {
         console.warn('Recipient details fetch warning:', err);
@@ -190,7 +195,7 @@ export function DirectPaymentModal({
     };
 
     fetchRecipientBankAndAttempts();
-  }, [isOpen, recipientId, currentUser, referenceId, jobId, defaultAmount]);
+  }, [isOpen, recipientId, currentUser, referenceId, jobId, assignmentId, paymentForType, defaultAmount, t]);
 
   if (!isOpen) return null;
 
@@ -212,7 +217,8 @@ export function DirectPaymentModal({
 
   const getJobPaymentDescription = () => {
     if (paymentForType === 'worker_wage') {
-      return `QuickHire Wage ${referenceId ? referenceId.slice(0, 8) : ''}`.trim();
+      const effectiveJobId = jobId || referenceId;
+      return ('QuickHire Wage ' + (effectiveJobId ? effectiveJobId.slice(0, 8) : '')).trim();
     }
     return `QuickHire Rental ${referenceId ? referenceId.slice(0, 8) : ''}`.trim();
   };
@@ -255,7 +261,7 @@ export function DirectPaymentModal({
       setErrorMsg(t('paymentAmountExceedsRemaining').replace('{amount}', formatLocalizedCurrency(parsedAmount, currentLang)).replace('{balance}', formatLocalizedCurrency(remainingBalance, currentLang)));
       return;
     }
-    if (remainingBalance <= 0 && totalPreviouslyPaid > 0) {
+    if (remainingBalance <= 0) {
       setErrorMsg(t('assignmentFullyPaid'));
       return;
     }
@@ -311,6 +317,7 @@ export function DirectPaymentModal({
         payee_id: recipientId,
         payment_for_type: 'worker_wage',
         reference_id: effectiveJobId,
+        assignment_id: assignmentId,
         amount: parsedAmount,
         payment_method: 'Cash',
         payment_reference: attemptRef,
@@ -381,7 +388,7 @@ export function DirectPaymentModal({
       setErrorMsg(t('paymentAmountExceedsRemaining').replace('{amount}', formatLocalizedCurrency(parsedAmount, currentLang)).replace('{balance}', formatLocalizedCurrency(remainingBalance, currentLang)));
       return;
     }
-    if (remainingBalance <= 0 && totalPreviouslyPaid > 0) {
+    if (remainingBalance <= 0) {
       setErrorMsg(t('assignmentFullyPaid'));
       return;
     }
@@ -463,6 +470,14 @@ export function DirectPaymentModal({
       setErrorMsg(t('validPaymentAmount').replace('{amount}', formatLocalizedCurrency(1, currentLang)));
       return;
     }
+    if (remainingBalance <= 0) {
+      setErrorMsg(t('assignmentFullyPaid'));
+      return;
+    }
+    if (parsedAmount > remainingBalance) {
+      setErrorMsg(t('paymentAmountExceedsRemaining').replace('{amount}', formatLocalizedCurrency(parsedAmount, currentLang)).replace('{balance}', formatLocalizedCurrency(remainingBalance, currentLang)));
+      return;
+    }
 
     setIsSubmittingUtr(true);
 
@@ -514,6 +529,7 @@ export function DirectPaymentModal({
         payee_id: recipientId,
         payment_for_type: 'worker_wage',
         reference_id: effectiveJobId,
+        assignment_id: assignmentId,
         amount: parsedAmount,
         payment_method: paymentMethod,
         payment_reference: attemptRef,
@@ -647,9 +663,9 @@ export function DirectPaymentModal({
                   {paymentForType === 'worker_wage' ? 'Worker' : 'Machine Owner'}
                 </span>
               </div>
-              {referenceId && (
+              {(jobId || referenceId) && (
                 <span className="text-[10px] font-mono text-slate-400 block">
-                  Job Ref: {referenceId.slice(0, 12)}
+                  Job Ref: {(jobId || referenceId)!.slice(0, 12)}
                 </span>
               )}
             </div>
@@ -758,8 +774,8 @@ export function DirectPaymentModal({
               </div>
 
               {/* MULTI-PAYMENT LEDGER BREAKDOWN (Requirement G) */}
-              {totalPreviouslyPaid > 0 && (
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+              {(totalPreviouslyPaid > 0 || pendingVerificationAmount > 0) && (
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block" >{t('totalAgreed')}</span>
                     <span className="font-bold text-slate-800">{formatLocalizedCurrency(defaultAmount, currentLang)}</span>
@@ -769,7 +785,11 @@ export function DirectPaymentModal({
                     <span className="font-bold text-emerald-700">{formatLocalizedCurrency(totalPreviouslyPaid, currentLang)}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-amber-600 font-bold uppercase block" >{t('remainingBalance')}</span>
+                    <span className="text-[10px] text-amber-600 font-bold uppercase block">{t('statusSubmitted')}</span>
+                    <span className="font-bold text-amber-700">{formatLocalizedCurrency(pendingVerificationAmount, currentLang)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-amber-600 font-bold uppercase block">{t('remainingBalance')}</span>
                     <span className="font-black text-amber-800">{formatLocalizedCurrency(remainingBalance, currentLang)}</span>
                   </div>
                 </div>

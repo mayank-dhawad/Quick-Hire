@@ -39,8 +39,8 @@ export interface AddressComponents {
   freeform?: string | null;
 }
 
-const CACHE_PREFIX = 'quickhire_geo_cache_';
-const SUGGEST_CACHE_PREFIX = 'quickhire_geo_suggest_';
+const CACHE_PREFIX = 'quickhire_geo_cache_v2_';
+const SUGGEST_CACHE_PREFIX = 'quickhire_geo_suggest_v2_';
 const LAST_REQUEST_KEY = 'quickhire_geo_last_req_ts';
 const MIN_INTERVAL_MS = 1100; // Policy requires >= 1.0 second between requests
 
@@ -112,87 +112,8 @@ export interface LocalityCentroid {
 }
 
 /**
- * Pre-compiled offline dictionary of known rural centers, agricultural hubs,
- * and key district centroids across India. Resolves instantly (0ms) without
- * triggering external geocoding requests or consuming rate limits.
- */
-export const KNOWN_INDIAN_LOCALITIES: Record<string, LocalityCentroid> = {
-  // Maharashtra key agricultural and rural districts
-  pune: { latitude: 18.5204, longitude: 73.8567, displayName: 'Pune, Maharashtra', city: 'Pune', district: 'Pune', state: 'Maharashtra' },
-  hadapsar: { latitude: 18.5089, longitude: 73.9260, displayName: 'Hadapsar, Pune, Maharashtra', locality: 'Hadapsar', city: 'Pune', district: 'Pune', state: 'Maharashtra' },
-  shirur: { latitude: 18.8256, longitude: 74.3789, displayName: 'Shirur, Pune, Maharashtra', locality: 'Shirur', city: 'Shirur', district: 'Pune', state: 'Maharashtra' },
-  baramati: { latitude: 18.1517, longitude: 74.5772, displayName: 'Baramati, Pune, Maharashtra', locality: 'Baramati', city: 'Baramati', district: 'Pune', state: 'Maharashtra' },
-  chakan: { latitude: 18.7537, longitude: 73.8576, displayName: 'Chakan, Pune, Maharashtra', locality: 'Chakan', city: 'Pune', district: 'Pune', state: 'Maharashtra' },
-  ranjangaon: { latitude: 18.7561, longitude: 74.3056, displayName: 'Ranjangaon, Pune, Maharashtra', locality: 'Ranjangaon', city: 'Shirur', district: 'Pune', state: 'Maharashtra' },
-  mumbai: { latitude: 19.0760, longitude: 72.8777, displayName: 'Mumbai, Maharashtra', city: 'Mumbai', district: 'Mumbai', state: 'Maharashtra' },
-  thane: { latitude: 19.2183, longitude: 72.9781, displayName: 'Thane, Maharashtra', city: 'Thane', district: 'Thane', state: 'Maharashtra' },
-  nashik: { latitude: 19.9975, longitude: 73.7898, displayName: 'Nashik, Maharashtra', city: 'Nashik', district: 'Nashik', state: 'Maharashtra' },
-  ozar: { latitude: 20.0632, longitude: 73.9042, displayName: 'Ozar, Nashik, Maharashtra', locality: 'Ozar', city: 'Nashik', district: 'Nashik', state: 'Maharashtra' },
-  nagpur: { latitude: 21.1458, longitude: 79.0882, displayName: 'Nagpur, Maharashtra', city: 'Nagpur', district: 'Nagpur', state: 'Maharashtra' },
-  satara: { latitude: 17.6805, longitude: 74.0183, displayName: 'Satara, Maharashtra', city: 'Satara', district: 'Satara', state: 'Maharashtra' },
-  kolhapur: { latitude: 16.7050, longitude: 74.2433, displayName: 'Kolhapur, Maharashtra', city: 'Kolhapur', district: 'Kolhapur', state: 'Maharashtra' },
-  solapur: { latitude: 17.6599, longitude: 75.9064, displayName: 'Solapur, Maharashtra', city: 'Solapur', district: 'Solapur', state: 'Maharashtra' },
-  ahmednagar: { latitude: 19.0948, longitude: 74.7480, displayName: 'Ahmednagar, Maharashtra', city: 'Ahmednagar', district: 'Ahmednagar', state: 'Maharashtra' },
-  shirdi: { latitude: 19.7667, longitude: 74.4833, displayName: 'Shirdi, Ahmednagar, Maharashtra', locality: 'Shirdi', city: 'Rahata', district: 'Ahmednagar', state: 'Maharashtra' },
-  aurangabad: { latitude: 19.8762, longitude: 75.3433, displayName: 'Chhatrapati Sambhajinagar, Maharashtra', city: 'Chhatrapati Sambhajinagar', district: 'Chhatrapati Sambhajinagar', state: 'Maharashtra' },
-  sambhajinagar: { latitude: 19.8762, longitude: 75.3433, displayName: 'Chhatrapati Sambhajinagar, Maharashtra', city: 'Chhatrapati Sambhajinagar', district: 'Chhatrapati Sambhajinagar', state: 'Maharashtra' },
-  sangli: { latitude: 16.8524, longitude: 74.5815, displayName: 'Sangli, Maharashtra', city: 'Sangli', district: 'Sangli', state: 'Maharashtra' },
-  jalgaon: { latitude: 21.0077, longitude: 75.5626, displayName: 'Jalgaon, Maharashtra', city: 'Jalgaon', district: 'Jalgaon', state: 'Maharashtra' },
-  amravati: { latitude: 20.9320, longitude: 77.7523, displayName: 'Amravati, Maharashtra', city: 'Amravati', district: 'Amravati', state: 'Maharashtra' },
-  nanded: { latitude: 19.1383, longitude: 77.3210, displayName: 'Nanded, Maharashtra', city: 'Nanded', district: 'Nanded', state: 'Maharashtra' },
-  raigad: { latitude: 18.5158, longitude: 73.1822, displayName: 'Raigad, Maharashtra', city: 'Alibag', district: 'Raigad', state: 'Maharashtra' },
-  ratnagiri: { latitude: 16.9902, longitude: 73.3120, displayName: 'Ratnagiri, Maharashtra', city: 'Ratnagiri', district: 'Ratnagiri', state: 'Maharashtra' },
-  sindhudurg: { latitude: 16.1218, longitude: 73.6931, displayName: 'Sindhudurg, Maharashtra', city: 'Oros', district: 'Sindhudurg', state: 'Maharashtra' },
-  beed: { latitude: 18.9891, longitude: 75.7601, displayName: 'Beed, Maharashtra', city: 'Beed', district: 'Beed', state: 'Maharashtra' },
-  latur: { latitude: 18.4088, longitude: 76.5604, displayName: 'Latur, Maharashtra', city: 'Latur', district: 'Latur', state: 'Maharashtra' },
-  dharashiv: { latitude: 18.1861, longitude: 76.0419, displayName: 'Dharashiv, Maharashtra', city: 'Dharashiv', district: 'Dharashiv', state: 'Maharashtra' },
-  osmanabad: { latitude: 18.1861, longitude: 76.0419, displayName: 'Dharashiv (Osmanabad), Maharashtra', city: 'Dharashiv', district: 'Dharashiv', state: 'Maharashtra' },
-  parbhani: { latitude: 19.2686, longitude: 76.7708, displayName: 'Parbhani, Maharashtra', city: 'Parbhani', district: 'Parbhani', state: 'Maharashtra' },
-  hingoli: { latitude: 19.7196, longitude: 77.1487, displayName: 'Hingoli, Maharashtra', city: 'Hingoli', district: 'Hingoli', state: 'Maharashtra' },
-  jalna: { latitude: 19.8347, longitude: 75.8816, displayName: 'Jalna, Maharashtra', city: 'Jalna', district: 'Jalna', state: 'Maharashtra' },
-  buldhana: { latitude: 20.5293, longitude: 76.1843, displayName: 'Buldhana, Maharashtra', city: 'Buldhana', district: 'Buldhana', state: 'Maharashtra' },
-  akola: { latitude: 20.7002, longitude: 77.0082, displayName: 'Akola, Maharashtra', city: 'Akola', district: 'Akola', state: 'Maharashtra' },
-  washim: { latitude: 20.1110, longitude: 77.1352, displayName: 'Washim, Maharashtra', city: 'Washim', district: 'Washim', state: 'Maharashtra' },
-  yavatmal: { latitude: 20.3888, longitude: 78.1204, displayName: 'Yavatmal, Maharashtra', city: 'Yavatmal', district: 'Yavatmal', state: 'Maharashtra' },
-  wardha: { latitude: 20.7453, longitude: 78.6022, displayName: 'Wardha, Maharashtra', city: 'Wardha', district: 'Wardha', state: 'Maharashtra' },
-  chandrapur: { latitude: 19.9615, longitude: 79.2961, displayName: 'Chandrapur, Maharashtra', city: 'Chandrapur', district: 'Chandrapur', state: 'Maharashtra' },
-  gadchiroli: { latitude: 20.1849, longitude: 80.0030, displayName: 'Gadchiroli, Maharashtra', city: 'Gadchiroli', district: 'Gadchiroli', state: 'Maharashtra' },
-  bhandara: { latitude: 21.1714, longitude: 79.6548, displayName: 'Bhandara, Maharashtra', city: 'Bhandara', district: 'Bhandara', state: 'Maharashtra' },
-  gondia: { latitude: 21.4624, longitude: 80.1961, displayName: 'Gondia, Maharashtra', city: 'Gondia', district: 'Gondia', state: 'Maharashtra' },
-  dhule: { latitude: 20.9042, longitude: 74.7749, displayName: 'Dhule, Maharashtra', city: 'Dhule', district: 'Dhule', state: 'Maharashtra' },
-  nandurbar: { latitude: 21.3697, longitude: 74.2415, displayName: 'Nandurbar, Maharashtra', city: 'Nandurbar', district: 'Nandurbar', state: 'Maharashtra' },
-  palghar: { latitude: 19.6967, longitude: 72.7699, displayName: 'Palghar, Maharashtra', city: 'Palghar', district: 'Palghar', state: 'Maharashtra' },
-
-  // Key National & Agricultural Centers
-  delhi: { latitude: 28.6139, longitude: 77.2090, displayName: 'Delhi, India', city: 'Delhi', district: 'Central Delhi', state: 'Delhi' },
-  varanasi: { latitude: 25.3176, longitude: 82.9739, displayName: 'Varanasi, Uttar Pradesh', city: 'Varanasi', district: 'Varanasi', state: 'Uttar Pradesh' },
-  lucknow: { latitude: 26.8467, longitude: 80.9462, displayName: 'Lucknow, Uttar Pradesh', city: 'Lucknow', district: 'Lucknow', state: 'Uttar Pradesh' },
-  kanpur: { latitude: 26.4499, longitude: 80.3319, displayName: 'Kanpur, Uttar Pradesh', city: 'Kanpur', district: 'Kanpur', state: 'Uttar Pradesh' },
-  meerut: { latitude: 28.9845, longitude: 77.7064, displayName: 'Meerut, Uttar Pradesh', city: 'Meerut', district: 'Meerut', state: 'Uttar Pradesh' },
-  rampur: { latitude: 28.8078, longitude: 79.0267, displayName: 'Rampur, Uttar Pradesh', city: 'Rampur', district: 'Rampur', state: 'Uttar Pradesh' },
-  patna: { latitude: 25.5941, longitude: 85.1376, displayName: 'Patna, Bihar', city: 'Patna', district: 'Patna', state: 'Bihar' },
-  sonpur: { latitude: 25.7000, longitude: 85.1833, displayName: 'Sonpur, Saran, Bihar', locality: 'Sonpur', city: 'Sonpur', district: 'Saran', state: 'Bihar' },
-  jaipur: { latitude: 26.9124, longitude: 75.7873, displayName: 'Jaipur, Rajasthan', city: 'Jaipur', district: 'Jaipur', state: 'Rajasthan' },
-  bengaluru: { latitude: 12.9716, longitude: 77.5946, displayName: 'Bengaluru, Karnataka', city: 'Bengaluru', district: 'Bengaluru Urban', state: 'Karnataka' },
-  hyderabad: { latitude: 17.3850, longitude: 78.4867, displayName: 'Hyderabad, Telangana', city: 'Hyderabad', district: 'Hyderabad', state: 'Telangana' },
-  kolkata: { latitude: 22.5726, longitude: 88.3639, displayName: 'Kolkata, West Bengal', city: 'Kolkata', district: 'Kolkata', state: 'West Bengal' },
-  chennai: { latitude: 13.0827, longitude: 80.2707, displayName: 'Chennai, Tamil Nadu', city: 'Chennai', district: 'Chennai', state: 'Tamil Nadu' },
-  ahmedabad: { latitude: 23.0225, longitude: 72.5714, displayName: 'Ahmedabad, Gujarat', city: 'Ahmedabad', district: 'Ahmedabad', state: 'Gujarat' },
-  anand: { latitude: 22.5645, longitude: 72.9289, displayName: 'Anand, Gujarat', city: 'Anand', district: 'Anand', state: 'Gujarat' },
-  surat: { latitude: 21.1702, longitude: 72.8311, displayName: 'Surat, Gujarat', city: 'Surat', district: 'Surat', state: 'Gujarat' },
-  bhopal: { latitude: 23.2599, longitude: 77.4126, displayName: 'Bhopal, Madhya Pradesh', city: 'Bhopal', district: 'Bhopal', state: 'Madhya Pradesh' },
-  indore: { latitude: 22.7196, longitude: 75.8577, displayName: 'Indore, Madhya Pradesh', city: 'Indore', district: 'Indore', state: 'Madhya Pradesh' },
-  ranchi: { latitude: 23.3441, longitude: 85.3096, displayName: 'Ranchi, Jharkhand', city: 'Ranchi', district: 'Ranchi', state: 'Jharkhand' },
-  raipur: { latitude: 21.2514, longitude: 81.6296, displayName: 'Raipur, Chhattisgarh', city: 'Raipur', district: 'Raipur', state: 'Chhattisgarh' },
-  chandigarh: { latitude: 30.7333, longitude: 76.7794, displayName: 'Chandigarh', city: 'Chandigarh', district: 'Chandigarh', state: 'Chandigarh' },
-  ludhiana: { latitude: 30.9010, longitude: 75.8573, displayName: 'Ludhiana, Punjab', city: 'Ludhiana', district: 'Ludhiana', state: 'Punjab' },
-  amritsar: { latitude: 31.6340, longitude: 74.8723, displayName: 'Amritsar, Punjab', city: 'Amritsar', district: 'Amritsar', state: 'Punjab' },
-  visakhapatnam: { latitude: 17.6868, longitude: 83.2185, displayName: 'Visakhapatnam, Andhra Pradesh', city: 'Visakhapatnam', district: 'Visakhapatnam', state: 'Andhra Pradesh' },
-  vijayawada: { latitude: 16.5062, longitude: 80.6480, displayName: 'Vijayawada, Andhra Pradesh', city: 'Vijayawada', district: 'NTR', state: 'Andhra Pradesh' },
-};
-
-/**
- * Pre-compiled offline dictionary of prominent Indian PIN codes and their approximate area centroids.
+ * Explicitly selected six-digit PIN-code approximations only.
+ * Ordinary locality names are never assigned offline coordinates.
  */
 export const KNOWN_INDIAN_PINCODES: Record<string, LocalityCentroid> = {
   // Maharashtra Key PIN codes
@@ -240,45 +161,6 @@ export const KNOWN_INDIAN_PINCODES: Record<string, LocalityCentroid> = {
  * Resolves offline centroid coordinates from village, district, or freeform text.
  * Prevents workers from being omitted from map discovery when coordinates haven't yet been geocoded.
  */
-export function resolveLocalityCoordinates(
-  textOrComponents: string | AddressComponents | null | undefined
-): LocalityCentroid | null {
-  if (!textOrComponents) return null;
-  const raw =
-    typeof textOrComponents === 'string'
-      ? textOrComponents
-      : [
-          textOrComponents.village,
-          textOrComponents.city,
-          textOrComponents.district,
-          textOrComponents.state,
-          textOrComponents.freeform,
-          textOrComponents.pincode,
-        ]
-          .filter(Boolean)
-          .join(' ');
-
-  // 1. Direct PIN code check
-  const pinMatch = raw.match(/\b([1-9][0-9]{5})\b/);
-  if (pinMatch && KNOWN_INDIAN_PINCODES[pinMatch[1]]) {
-    return KNOWN_INDIAN_PINCODES[pinMatch[1]];
-  }
-
-  // 2. Locality name matching
-  const normalized = raw.toLowerCase().normalize('NFC');
-  for (const [key, centroid] of Object.entries(KNOWN_INDIAN_LOCALITIES)) {
-    const regex = new RegExp(`(^|[^a-z0-9])${key}([^a-z0-9]|$)`, 'i');
-    if (regex.test(normalized) || normalized.includes(key)) {
-      return centroid;
-    }
-  }
-  return null;
-}
-
-/**
- * Geocodes an address with caching and rate-limiting.
- * Returns null if address is empty, ambiguous, or not found.
- */
 export async function geocodeAddress(
   addressInput: string | AddressComponents
 ): Promise<GeocodingResult | null> {
@@ -310,21 +192,7 @@ export async function geocodeAddress(
     // Ignore storage parse issues
   }
 
-  // 3. Check offline dictionary (instant 0ms resolution)
-  const offlineMatch = resolveLocalityCoordinates(query);
-  if (offlineMatch) {
-    return {
-      latitude: offlineMatch.latitude,
-      longitude: offlineMatch.longitude,
-      displayName: offlineMatch.displayName,
-      isApproximatePincode: offlineMatch.isApproximatePincode,
-      locality: offlineMatch.locality,
-      city: offlineMatch.city,
-      district: offlineMatch.district,
-      state: offlineMatch.state,
-      pincode: offlineMatch.pincode,
-    };
-  }
+  // Ordinary locality names are resolved only by the live geocoder.
 
   // 4. Rate-limited network fetch from Nominatim
   try {
@@ -430,32 +298,7 @@ export async function searchLocationSuggestions(query: string): Promise<Location
     }
   }
 
-  // 2. Offline locality dictionary matches
-  for (const [key, centroid] of Object.entries(KNOWN_INDIAN_LOCALITIES)) {
-    if (key.includes(trimmed) || centroid.displayName.toLowerCase().includes(trimmed)) {
-      if (!suggestions.some((s) => Math.abs(s.latitude - centroid.latitude) < 0.005 && Math.abs(s.longitude - centroid.longitude) < 0.005)) {
-        suggestions.push({
-          displayName: centroid.displayName,
-          shortName: centroid.displayName.split(',')[0].trim(),
-          latitude: centroid.latitude,
-          longitude: centroid.longitude,
-          locality: centroid.locality,
-          city: centroid.city,
-          district: centroid.district,
-          state: centroid.state,
-          pincode: centroid.pincode,
-          isApproximatePincode: false,
-        });
-      }
-    }
-    if (suggestions.length >= 6) break;
-  }
-
-  // If we already have strong offline matches, cache and return immediately
-  if (suggestions.length >= 3) {
-    suggestionCache.set(cacheKey, suggestions);
-    return suggestions;
-  }
+  // Ordinary locality names are resolved only by the live geocoder.
 
   // 3. Online Nominatim Search fallback
   try {
@@ -541,22 +384,7 @@ export async function geocodePreferredLocation(
     };
   }
 
-  // 2. Offline locality check
-  const offline = resolveLocalityCoordinates(trimmed);
-  if (offline) {
-    return {
-      displayName: offline.displayName,
-      shortName: offline.displayName.split(',')[0].trim(),
-      latitude: offline.latitude,
-      longitude: offline.longitude,
-      locality: offline.locality,
-      city: offline.city,
-      district: offline.district,
-      state: offline.state,
-      pincode: offline.pincode,
-      isApproximatePincode: offline.isApproximatePincode || isPincode,
-    };
-  }
+  // Ordinary locality names are resolved only by the live geocoder.
 
   // 3. Online geocoding via geocodeAddress
   const res = await geocodeAddress(trimmed);
